@@ -1,0 +1,53 @@
+<UserControl x:Class="Campfire.Pages.FeedbackPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:Campfire.Localization">
+
+    <StackPanel>
+        <HeaderedContentControl Header="{loc:Text Feedback.Header}" Style="{StaticResource PclCard}">
+            <StackPanel Margin="10,0,0,0">
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource BrushGray3}" Text="{loc:Text Feedback.Intro}" />
+
+                <Grid Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock VerticalAlignment="Center" Margin="0,0,24,0" Text="{loc:Text Feedback.Kind}" />
+                    <ComboBox x:Name="CmbKind" Grid.Column="1" Width="160" HorizontalAlignment="Left" Style="{StaticResource PclComboBox}" />
+
+                    <TextBlock Grid.Row="1" Margin="0,12,24,0" VerticalAlignment="Center" Text="{loc:Text Feedback.Contact}" />
+                    <Grid Grid.Row="1" Grid.Column="1" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CmbContact" Width="110" Style="{StaticResource PclComboBox}" />
+                        <TextBox x:Name="TxtContact" Grid.Column="1" Margin="10,0,0,0" MaxLength="100"
+                                 Style="{StaticResource PclTextBox}" Tag="{loc:Text Feedback.ContactHint}" />
+                    </Grid>
+
+                    <TextBlock Grid.Row="2" Margin="0,12,24,0" VerticalAlignment="Top" Padding="0,6,0,0" Text="{loc:Text Feedback.Content}" />
+                    <TextBox x:Name="TxtContent" Grid.Row="2" Grid.Column="1" Margin="0,12,0,0" Height="150" MaxLength="2000"
+                             TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                             Style="{StaticResource PclTextBox}" Tag="{loc:Text Feedback.ContentHint}" />
+                </Grid>
+
+                <TextBlock Margin="0,10,0,0" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource BrushGray4}"
+                           Text="{loc:Text Feedback.Note}" />
+
+                <Grid Margin="0,14,0,0">
+                    <TextBlock x:Name="LabState" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource BrushGray4}" />
+                    <Button x:Name="BtnSubmit" HorizontalAlignment="Right" MinWidth="120" Height="32" FontWeight="Bold"
+                            Style="{StaticResource PclButtonHighlight}" Content="{loc:Text Feedback.Submit}" Click="BtnSubmit_Click" />
+                </Grid>
+            </StackPanel>
+        </HeaderedContentControl>
+    </StackPanel>
+</UserControl>

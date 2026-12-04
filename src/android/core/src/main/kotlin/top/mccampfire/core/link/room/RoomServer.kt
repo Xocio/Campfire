@@ -184,7 +184,7 @@ class RoomServer private constructor(
 
     companion object {
         const val PreferredPort = 13448
-        private const val GuestTimeoutMillis = 10_000L
+        private const val GuestTimeoutMillis = 30_000L
         private const val IdleTimeoutMillis = 64_000
 
         private val JsonParser = Json { ignoreUnknownKeys = true }

@@ -1646,33 +1646,105 @@ namespace Campfire.Pages
             return (bytes / 1024.0 / 1024.0).ToString("0.0", CultureInfo.InvariantCulture);
         }
 
-        private static bool TryCopy(string text)
+        private const uint CfUnicodeText = 13;
+        private const uint GmemMoveable = 0x0002;
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool OpenClipboard(IntPtr owner);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool CloseClipboard();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool EmptyClipboard();
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr SetClipboardData(uint format, IntPtr memory);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern IntPtr GetClipboardData(uint format);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsClipboardFormatAvailable(uint format);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GlobalFree(IntPtr memory);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GlobalLock(IntPtr memory);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GlobalUnlock(IntPtr memory);
+
+        private static bool OpenClipboardBriefly()
         {
-            // Retries briefly while another program holds the clipboard.
-            for (int attempt = 0; attempt < 10; attempt++)
+            for (int attempt = 0; attempt < 4; attempt++)
             {
-                try
-                {
-                    Clipboard.SetDataObject(text, true);
+                if (OpenClipboard(IntPtr.Zero))
                     return true;
-                }
-                catch (ExternalException)
-                {
-                    System.Threading.Thread.Sleep(50);
-                }
+                System.Threading.Thread.Sleep(15);
             }
             return false;
         }
 
-        internal static string TryReadClipboard()
+        private static bool TryCopy(string text)
         {
+            if (text == null || !OpenClipboardBriefly())
+                return false;
+            IntPtr memory = IntPtr.Zero;
             try
             {
-                return Clipboard.ContainsText() ? Clipboard.GetText() : null;
+                if (!EmptyClipboard())
+                    return false;
+                byte[] bytes = System.Text.Encoding.Unicode.GetBytes(text + "\0");
+                memory = GlobalAlloc(GmemMoveable, (UIntPtr)bytes.Length);
+                if (memory == IntPtr.Zero)
+                    return false;
+                IntPtr target = GlobalLock(memory);
+                if (target == IntPtr.Zero)
+                    return false;
+                Marshal.Copy(bytes, 0, target, bytes.Length);
+                GlobalUnlock(memory);
+                if (SetClipboardData(CfUnicodeText, memory) == IntPtr.Zero)
+                    return false;
+                memory = IntPtr.Zero;
+                return true;
             }
-            catch (ExternalException)
+            finally
             {
+                if (memory != IntPtr.Zero)
+                    GlobalFree(memory);
+                CloseClipboard();
+            }
+        }
+
+        internal static string TryReadClipboard()
+        {
+            if (!IsClipboardFormatAvailable(CfUnicodeText) || !OpenClipboardBriefly())
                 return null;
+            try
+            {
+                IntPtr handle = GetClipboardData(CfUnicodeText);
+                if (handle == IntPtr.Zero)
+                    return null;
+                IntPtr source = GlobalLock(handle);
+                if (source == IntPtr.Zero)
+                    return null;
+                try
+                {
+                    return Marshal.PtrToStringUni(source);
+                }
+                finally
+                {
+                    GlobalUnlock(handle);
+                }
+            }
+            finally
+            {
+                CloseClipboard();
             }
         }
     }

@@ -22,7 +22,7 @@ namespace Campfire.Link.Room
     {
         public const int PreferredPort = 13448;
 
-        private static readonly TimeSpan GuestTimeout = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan GuestTimeout = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(64);
 
         /// <summary>Error bodies that tell a joining Campfire the host turned it away.</summary>

@@ -16,7 +16,7 @@ namespace Campfire.Online
         /// <summary>Pages a notice button can open, written as campfire://name.</summary>
         public static readonly IReadOnlyCollection<string> Pages = new HashSet<string>
         {
-            "home", "maps", "tools", "settings", "linksettings", "support", "about", "licenses", "lobby", "recent",
+            "home", "maps", "tools", "settings", "linksettings", "support", "feedback", "about", "licenses", "lobby", "recent",
         };
 
         /// <summary>The page named by a campfire:// link, or <c>null</c> for anything else.</summary>

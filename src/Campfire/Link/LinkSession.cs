@@ -118,6 +118,18 @@ namespace Campfire.Link
         private static readonly TimeSpan DirectGracePeriod = TimeSpan.FromSeconds(8);
         private static readonly TimeSpan ConnectRoomTimeout = TimeSpan.FromSeconds(30);
 
+        /// <summary>Guest: how often the host hears from this player.</summary>
+        private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromSeconds(3);
+
+        /// <summary>Guest: how long the room service may stay unreachable before the room ends.</summary>
+        private static readonly TimeSpan ReconnectTimeout = TimeSpan.FromSeconds(60);
+
+        /// <summary>Guest: how long the host may be missing from the network before the room ends.</summary>
+        private static readonly TimeSpan HostGoneTimeout = TimeSpan.FromSeconds(20);
+
+        /// <summary>Guest: how long a voice port that could not be forwarded waits for the next try.</summary>
+        private static readonly TimeSpan VoiceRetryInterval = TimeSpan.FromSeconds(30);
+
         /// <summary>How long a room waits for the host's world while the game restarts.</summary>
         private static readonly TimeSpan RestartWait = TimeSpan.FromMinutes(10);
 
@@ -128,6 +140,9 @@ namespace Campfire.Link
         private EasyTierInstance _network;
         private RoomServer _server;
         private RoomClient _client;
+
+        /// <summary>Guest: the connection that carries the heartbeat and the player list.</summary>
+        private RoomClient _pulse;
         private LanWorldAnnouncer _announcer;
         private GameProxy _gate;
         private AgentState _agentState;
@@ -155,12 +170,20 @@ namespace Campfire.Link
         private int _voicePort;
         private int _openVoicePort;
 
+        /// <summary>Host: the voice port the network's UDP whitelist holds, or -1 while that is unknown.</summary>
+        private int _whitelistedVoicePort;
+        private bool _whitelistBusy;
+
         /// <summary>Guest: whether the host answers voice requests.</summary>
         private bool _hostOffersVoice;
 
         /// <summary>Guest: the host's virtual address, and the UDP port forwarded to its voice server or 0.</summary>
         private IPAddress _hostAddress;
         private int _voiceForwardPort;
+
+        /// <summary>Guest: the voice port that last could not be forwarded, and when, in UTC.</summary>
+        private int _voiceFailedPort;
+        private DateTime _voiceFailedUtc;
 
         /// <param name="ui">Context of the UI thread; background events are posted to it.</param>
         public LinkSession(SynchronizationContext ui)
@@ -374,6 +397,8 @@ namespace Campfire.Link
 
                     if (Voice == HostVoiceState.Ready || Voice == HostVoiceState.Restart)
                         await RefreshHostVoiceAsync(run, _voiceSerial);
+                    if (_whitelistedVoicePort != _openVoicePort)
+                        await ApplyVoiceWhitelistAsync();
                 }
                 ScheduleBackup(run);
                 OnChanged();
@@ -531,6 +556,7 @@ namespace Campfire.Link
                 _ = FetchHostModsAsync(run);
                 _ = FetchHostVoiceAsync(run);
                 _ = FetchRoomInfoAsync(run);
+                _ = KeepAliveAsync(run);
 
                 await MonitorGuestAsync(run);
             }
@@ -604,7 +630,6 @@ namespace Campfire.Link
         {
             var token = run.Token;
             int tick = 0;
-            int failures = 0;
             while (!token.IsCancellationRequested)
             {
                 await Task.Delay(2000, token);
@@ -625,33 +650,12 @@ namespace Campfire.Link
                         _self = refreshed;
                 }
 
-                // Heartbeat every few seconds; the host drops players silent for 10 seconds.
-                if (tick % 2 == 0)
-                {
-                    try
-                    {
-                        _self = WithHostConnection(_self);
-                        await _client.SendHeartbeatAsync(_self, token);
-                        var players = MarkLocal(await _client.GetPlayersAsync(token));
-                        Players = players;
-                        failures = 0;
-                    }
-                    catch (Exception ex) when (RoomClient.IsConnectionError(ex) && !token.IsCancellationRequested)
-                    {
-                        LinkLog.Warn("Heartbeat failed: " + ex.Message);
-                        if (++failures >= 2)
-                            throw new LinkException("Link.Error.HostLost");
-                        _client.Dispose();
-                        _client = await RoomClient.TryConnectAsync(_serviceLocalPort, token)
-                                  ?? throw new LinkException("Link.Error.HostLost");
-                    }
-                }
-
                 // Reads the host's mod list every ten seconds.
                 if (_hostSharesMods && tick % 5 == 1)
                 {
                     try
                     {
+                        await RepairClientAsync(token);
                         await ReadHostModsAsync(token);
                     }
                     catch (Exception ex) when (RoomClient.IsConnectionError(ex) && !token.IsCancellationRequested)
@@ -660,10 +664,11 @@ namespace Campfire.Link
                 }
 
                 // Reads the host's voice chat and room information every ten seconds.
-                if (tick % 5 == 3)
+                if (tick % 5 == 3 && (_hostOffersVoice || _hostSharesRoom))
                 {
                     try
                     {
+                        await RepairClientAsync(token);
                         if (_hostOffersVoice)
                             await ReadHostVoiceAsync(token);
                         if (_hostSharesRoom)
@@ -676,6 +681,133 @@ namespace Campfire.Link
                 UpdateLanStatus();
                 OnChanged();
             }
+        }
+
+        /// <summary>
+        /// Guest: tells the host every few seconds that this player is still here and reads the player list, on a
+        /// connection of its own. Ends the room once the host cannot be reached again, refuses the heartbeat three
+        /// times in a row, or has not taken one for <see cref="ReconnectTimeout"/>.
+        /// </summary>
+        private async Task KeepAliveAsync(CancellationTokenSource run)
+        {
+            var token = run.Token;
+            var lastBeat = DateTime.UtcNow;
+            int failures = 0;
+            bool soon = false;
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    // The first heartbeat after a reconnect goes out at once.
+                    if (!soon)
+                        await Task.Delay(HeartbeatInterval, token);
+                    soon = false;
+                    try
+                    {
+                        if (_pulse == null || _pulse.IsClosed)
+                        {
+                            _pulse?.Dispose();
+                            _pulse = await ConnectServiceAsync(token) ?? throw new IOException("The room service did not answer.");
+                        }
+                        _self = WithHostConnection(_self);
+                        await _pulse.SendHeartbeatAsync(_self, token);
+                        var players = MarkLocal(await _pulse.GetPlayersAsync(token));
+                        token.ThrowIfCancellationRequested();
+                        lastBeat = DateTime.UtcNow;
+                        failures = 0;
+
+                        bool joinedOrLeft = !players.Select(p => p.MachineId).SequenceEqual(Players.Select(p => p.MachineId));
+                        Players = players;
+                        if (joinedOrLeft)
+                        {
+                            UpdateLanStatus();
+                            OnChanged();
+                        }
+                    }
+                    catch (Exception ex) when (RoomClient.IsConnectionError(ex) && !token.IsCancellationRequested)
+                    {
+                        failures++;
+                        // An open connection means the host answered and refused.
+                        bool refused = _pulse != null && !_pulse.IsClosed;
+                        LinkLog.Warn((refused ? "Heartbeat refused: " : "Heartbeat failed: ") + ex.Message);
+                        if ((refused && failures >= 3) || DateTime.UtcNow - lastBeat > ReconnectTimeout)
+                            throw new LinkException("Link.Error.HostLost");
+                        if (refused)
+                            continue;
+
+                        _pulse?.Dispose();
+                        _pulse = null;
+                        _pulse = await ReconnectRoomAsync(token) ?? throw new LinkException("Link.Error.HostLost");
+                        soon = failures == 1;
+                        LinkLog.Info("Reconnected to the room service.");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                HandleFailure(run, ex);
+            }
+        }
+
+        /// <summary>
+        /// Guest: connects to the host's room service again while the host stays in the network. Returns <c>null</c>
+        /// once the host has been missing from the network for <see cref="HostGoneTimeout"/>, or after
+        /// <see cref="ReconnectTimeout"/>.
+        /// </summary>
+        private async Task<RoomClient> ReconnectRoomAsync(CancellationToken token)
+        {
+            var network = _network;
+            var deadline = DateTime.UtcNow + ReconnectTimeout;
+            DateTime? goneSince = null;
+            while (DateTime.UtcNow < deadline)
+            {
+                var client = await ConnectServiceAsync(token);
+                if (client != null)
+                    return client;
+
+                // A failed query returns an empty list and is skipped.
+                var peers = await network.GetPeersAsync(token);
+                if (peers.Count > 0 && peers.Any(IsRoomHost))
+                {
+                    goneSince = null;
+                }
+                else if (peers.Count > 0)
+                {
+                    goneSince = goneSince ?? DateTime.UtcNow;
+                    if (DateTime.UtcNow - goneSince.Value > HostGoneTimeout)
+                    {
+                        LinkLog.Warn("The host has left the network.");
+                        return null;
+                    }
+                }
+                await Task.Delay(2000, token);
+            }
+            LinkLog.Warn("The room service did not answer again.");
+            return null;
+        }
+
+        /// <summary>Guest: a new connection to the host's room service, or <c>null</c> when it does not answer or the room has ended.</summary>
+        private async Task<RoomClient> ConnectServiceAsync(CancellationToken token)
+        {
+            var client = await RoomClient.TryConnectAsync(_serviceLocalPort, token);
+            if (client != null && token.IsCancellationRequested)
+            {
+                client.Dispose();
+                return null;
+            }
+            return client;
+        }
+
+        /// <summary>Guest: replaces the connection for room requests once it has closed; keeps it while the host does not answer.</summary>
+        private async Task RepairClientAsync(CancellationToken token)
+        {
+            if (_client != null && !_client.IsClosed)
+                return;
+            var fresh = await ConnectServiceAsync(token);
+            if (fresh == null)
+                return;
+            _client?.Dispose();
+            _client = fresh;
         }
 
         // ======================== Control ========================
@@ -1144,14 +1276,48 @@ namespace Campfire.Link
                     : new Mods.VoiceOffer(ready, port, _voiceVersion?.GameVersion, _voiceVersion?.Loader, _voiceMod);
 
             int open = ready ? port : 0;
-            if (open != _openVoicePort && _network != null && _gate != null)
+            if (open != _openVoicePort)
             {
                 _openVoicePort = open;
-                _ = _network.SetUdpWhitelistAsync(open > 0 ? new[] { _gate.Port, open } : new[] { _gate.Port }, CancellationToken.None);
+                _ = ApplyVoiceWhitelistAsync();
             }
             if (wasReady != ready)
                 _lobby?.Refresh();
             OnChanged();
+        }
+
+        /// <summary>
+        /// Host: makes the network's UDP whitelist hold the game gate and the open voice port. After a failure the
+        /// host monitor calls it again.
+        /// </summary>
+        private async Task ApplyVoiceWhitelistAsync()
+        {
+            if (_whitelistBusy)
+                return;
+            _whitelistBusy = true;
+            try
+            {
+                while (_network != null && _gate != null && _whitelistedVoicePort != _openVoicePort)
+                {
+                    var network = _network;
+                    int open = _openVoicePort;
+                    var ports = open > 0 ? new[] { _gate.Port, open } : new[] { _gate.Port };
+                    bool done = await network.SetUdpWhitelistAsync(ports, CancellationToken.None);
+                    if (network != _network)
+                        return;
+                    if (!done)
+                    {
+                        _whitelistedVoicePort = -1;
+                        return;
+                    }
+                    _whitelistedVoicePort = open;
+                    LinkLog.Info(open > 0 ? $"UDP port {open} of the voice server is open to the room." : "No voice port is open to the room.");
+                }
+            }
+            finally
+            {
+                _whitelistBusy = false;
+            }
         }
 
         /// <summary>Guest: asks whether the host offers voice chat; hosts without it are left alone.</summary>
@@ -1182,14 +1348,26 @@ namespace Campfire.Link
             if (state == GuestVoiceState.Ready && _voiceForwardPort != offer.Port)
             {
                 var bind = IsSharedWithLan ? IPAddress.Any : IPAddress.Loopback;
-                if (IsPortFree(offer.Port, bind)
+                // A port that could not be forwarded is tried again after a pause.
+                bool due = offer.Port != _voiceFailedPort || DateTime.UtcNow - _voiceFailedUtc > VoiceRetryInterval;
+                if (due && IsPortFree(offer.Port, bind)
                     && await _network.AddPortForwardAsync("udp", new IPEndPoint(bind, offer.Port), new IPEndPoint(_hostAddress, offer.Port), token))
                 {
+                    int previous = _voiceForwardPort;
                     _voiceForwardPort = offer.Port;
+                    _voiceFailedPort = 0;
                     LinkLog.Info($"The host's voice chat is reachable at UDP port {offer.Port}.");
+                    // The forward to the voice port the host used before is taken down.
+                    if (previous > 0)
+                        await _network.RemovePortForwardAsync("udp", new IPEndPoint(bind, previous), new IPEndPoint(_hostAddress, previous), token);
                 }
                 else
                 {
+                    if (due)
+                    {
+                        _voiceFailedPort = offer.Port;
+                        _voiceFailedUtc = DateTime.UtcNow;
+                    }
                     state = GuestVoiceState.PortBusy;
                     if (GuestVoice != GuestVoiceState.PortBusy)
                         LinkLog.Warn($"UDP port {offer.Port} is in use on this computer; the host's voice chat cannot be reached.");
@@ -1377,6 +1555,7 @@ namespace Campfire.Link
             _voiceMod = null;
             _voicePort = 0;
             _openVoicePort = 0;
+            _whitelistedVoicePort = 0;
             _hostOffersVoice = false;
             _hostSharesRoom = false;
             HostRoom = null;
@@ -1385,6 +1564,8 @@ namespace Campfire.Link
             _backupCheckedUtc = DateTime.UtcNow;
             _hostAddress = null;
             _voiceForwardPort = 0;
+            _voiceFailedPort = 0;
+            _voiceFailedUtc = DateTime.MinValue;
             OnChanged();
             return _run;
         }
@@ -1407,6 +1588,8 @@ namespace Campfire.Link
             _lanStatus = null;
             _client?.Dispose();
             _client = null;
+            _pulse?.Dispose();
+            _pulse = null;
             _server?.Dispose();
             _server = null;
             _network?.Dispose();

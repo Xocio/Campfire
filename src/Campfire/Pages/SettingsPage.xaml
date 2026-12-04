@@ -166,6 +166,20 @@
                 </StackPanel>
             </HeaderedContentControl>
 
+            <!-- ======================== Self-hosted nodes ======================== -->
+            <HeaderedContentControl Margin="0,15,0,0" Header="{loc:Text Settings.SelfHost}" Style="{StaticResource PclCard}">
+                <StackPanel>
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource BrushGray4}"
+                               Text="{loc:Text Settings.SelfHostNote}" />
+                    <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                        <Button Height="32" Content="{loc:Text Settings.SelfHostSubmit}" Style="{StaticResource PclButtonHighlight}"
+                                Click="BtnSelfHostSubmit_Click" />
+                        <Button Height="32" Margin="10,0,0,0" Content="{loc:Text Settings.SelfHostGuide}" Style="{StaticResource PclButton}"
+                                Click="BtnSelfHostGuide_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </HeaderedContentControl>
+
             <!-- ======================== Privacy ======================== -->
             <HeaderedContentControl Margin="0,15,0,0" Header="{loc:Text Settings.Privacy}" Style="{StaticResource PclCard}">
                 <StackPanel>

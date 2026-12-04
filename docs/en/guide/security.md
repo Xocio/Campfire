@@ -15,7 +15,7 @@ The following principles are enforced in code and held as lasting design constra
 3. **No administrator rights.** Campfire runs as a standard user. It installs no driver, creates no virtual network adapter and writes nothing to system folders.
 4. **Accounts are left untouched.** Campfire never reads, stores or uploads login credentials.
 5. **Launcher repair is entirely offline.** It modifies files on your computer only, and adds no network behavior to the launcher.
-6. **Builds from source never contact the Campfire service.** The service address is written into official builds only. A self-built Campfire has no update check, notices, usage statistics, lobby, online maps or CurseForge mod lookup; multiplayer with invite codes is unaffected.
+6. **Builds from source never contact the Campfire service.** The service address is written into official builds only. A self-built Campfire has no update check, notices, usage statistics, lobby, online maps, CurseForge mod lookup, relay list updates, feedback or node submission; multiplayer with invite codes is unaffected.
 
 ## Overview
 
@@ -26,12 +26,16 @@ The following principles are enforced in code and held as lasting design constra
 | Usage statistics | Campfire service | At most once a day, with consent | Off until consent is given, and can be withdrawn at any time |
 | Lobby | Campfire service | When browsing the lobby or listing a room | Not contacted unless used |
 | Online maps | Campfire service, CurseForge file servers | When browsing or downloading maps | Not contacted unless used |
+| Suggestions and feedback | Campfire service | Only when **Submit** is selected | Not contacted unless used |
+| Node submission | The node entered, Campfire service | Only when **Test and submit** is selected | Not contacted unless used |
 | Multiplayer component download | Gitee, GitHub and two GitHub download accelerators | On first use of multiplayer | Not downloaded unless multiplayer is used |
 | Multiplayer | Network nodes and the other players in the room | While a room is open | Nodes, relays and IP hiding are configurable |
 | Relay server latency test | The enabled built-in network nodes | Once the multiplayer component is downloaded: after start and every half hour thereafter; when the multiplayer settings are opened or a test is requested | Never performed if multiplayer is not used |
+| Relay server list | Campfire service | Once the multiplayer component is downloaded, together with the latency test, at most every 6 hours | Never fetched if multiplayer is not used |
 | Skin faces | Mojang's official services | When a room has premium players | Yes, in Multiplayer settings › Privacy |
 | Mod sync | Modrinth, the Campfire service, CurseForge file servers and the host of the room | When a sync is started on the Mod Sync page | Not contacted unless used; the host can stop mod sync and mod downloads at any time |
 | Voice chat | Modrinth and the other players in the room | When the host turns on voice chat, or a player installs the voice chat mod | Off by default; the host can turn it off on the room page at any time |
+| Mod updates | Modrinth | When **Check for updates** or **Update** is clicked on the Mod Check page | Not contacted unless used |
 | Name mappings for the in-game component | Mojang's official services and a mirror in China | When the host runs a release that needs them | Not downloaded unless multiplayer is used |
 | Opening web pages | The system browser | Only when a link or button is clicked | — |
 
@@ -89,6 +93,27 @@ Rooms in the lobby are listed by other players. Joining a stranger's room carrie
 - Map files and preview images are downloaded only from CurseForge's file servers at `forgecdn.net`; every other address is refused. Downloads are verified with SHA-1.
 - Maps are save data, not programs. Importing unpacks only into the chosen saves folder, and any file that would land outside it is refused.
 
+### Relay server list
+
+- **Sent**: nothing; every user receives the same list.
+- **Received**: the identifier, address, provider name, region and network of each node approved by the developer, and whether it caps traffic.
+- **Constraints**:
+  - Addresses in the list are used only as network nodes; malformed entries are ignored.
+  - The list is kept on this computer. When the service cannot be reached the previous list stays in use; until a list has been fetched once, the list built into the program is used.
+  - Each node can still be disabled under Multiplayer settings › Relay servers, and you may rely solely on nodes of your own.
+
+### Suggestions and feedback
+
+Sent only when **Submit** is selected: the type of feedback, the text entered, one contact (a QQ number, email address or phone number), and the Campfire version, Windows version and display language.
+
+The server infers the approximate country and province from the connection. The IP address is stored only as a salted hash, used to limit how often submissions can be made. The contact is shown only on the admin page and is never published. Feedback is kept until the developer deletes it.
+
+### Node submission
+
+1. After **Test and submit** is selected, Campfire first connects from this computer to the node entered and measures its latency, in the same way as the relay server latency test.
+2. Once the test passes, the node address, name, region and network, bandwidth, notes and one contact (a QQ number or phone number) are sent to the service. The IP address is handled as for feedback.
+3. After approval, the node address, name, region and network appear in the relay server list of every user; the contact, bandwidth and notes are visible only to the developer.
+
 ## Multiplayer
 
 ### Multiplayer component
@@ -104,18 +129,22 @@ The component runs as a standard user, installs no virtual network adapter and n
 
 ### Nodes and connections
 
-- **Network nodes** help the players of a room discover one another. The built-in public nodes are the EasyTier community nodes `225284.xyz`, `easytier.weiai.org.cn`, `et.basd1.de`, `et.sumnight.top`, `et.chinokou.cn`, `et-public.lctn.top`, `et.南梁.com` and `etnode.zkitefly.eu.org`, plus one China Mobile node in Chongqing that is reached by IP address. Each node may be enabled or disabled under Multiplayer settings › Relay servers, and you may also rely solely on nodes of your own.
+- **Network nodes** help the players of a room discover one another. The built-in public nodes are the EasyTier community nodes `225284.xyz`, `easytier.weiai.org.cn`, `et.basd1.de`, `et.sumnight.top`, `et.chinokou.cn`, `et-public.lctn.top`, `et.南梁.com` and `etnode.zkitefly.eu.org`, plus one China Mobile node in Chongqing that is reached by IP address. Each node may be enabled or disabled under Multiplayer settings › Relay servers, and you may also rely solely on nodes of your own. Official builds replace the built-in list with the [relay server list](#relay-server-list) provided by the Campfire service.
 - **Latency test**: Campfire connects to each built-in node through a temporary network with a random name that accepts no connections, measures the round-trip time and disconnects at once. No game data is transmitted; node operators learn only your IP address and the time of the connection. The status lamp on the title bar reflects the result.
+- **Pick relay servers automatically**: when on, creating or joining a room leaves out the built-in nodes that did not answer a test within the last hour, and orders the others from the lowest latency up. Without test results, or when no node answered, all enabled nodes are used as usual. This only uses existing test results and makes no extra connections.
 - Campfire prefers direct connections between players. To establish one, the component may query public STUN services about your network type and may create a temporary port mapping on your router through UPnP.
 - Game data passes through a relay node only when relaying is allowed and a direct connection fails.
 - Game data is encrypted between players and cannot be read by nodes. Node operators can see your IP address and when you are connected.
 - With **Hide my IP address** enabled, all data is relayed. Other players cannot learn your IP address, though the relay's operator still can.
+- **Logs**: public IP addresses that Campfire writes to the local multiplayer log keep only their first two parts, such as `120.231.*.*`; LAN and virtual network addresses are not changed.
 
 The related options are described in [Network and Privacy](./network).
 
 ### Information shared in a room
 
-Other players in a room can see your player name, your device ID and whether you use a premium account; with the corresponding options enabled, they can also see your premium UUID and your Campfire version. The device ID is random and can be reset at any time.
+Other players in a room can see your player name, your device ID and whether you use a premium account; with the corresponding options enabled, they can also see your premium UUID and your Campfire version. The device ID is random and can be reset at any time. Once you have joined a room, your latency to the host, whether you are connected directly or through a relay, and your packet loss are also sent to the host with each heartbeat and shown in every player's list of the room.
+
+With the **allowlist** turned on, the host's room turns away devices and in-game player names that are not on it. The allowlist is kept only in the host's data folder and is never uploaded.
 
 As a host with mod sync allowed, players in the room can also see your game version, mod loader, and the file name, name, version, SHA-1 and CurseForge fingerprint of each mod in your mods folder. Mod sync is set by **Let players sync my mods** in the multiplayer settings and can be switched on the room page at any time, taking effect at once.
 
@@ -149,6 +178,13 @@ Voice chat is provided by the open-source mod Simple Voice Chat. Campfire instal
 - **Players installing the mod**: after a player clicks **Install Voice Chat** and confirms, Campfire downloads the host's exact file first, and the newest release for that game version when Modrinth does not have it. The file is written only into the mods folder of a local version with the host's game version and loader.
 - **Voice data**: the mod carries voice data between players and the host, encrypted by the multiplayer network. Campfire neither reads nor keeps any voice content.
 
+## Mod check and crash analysis
+
+- **Mod check**: reads the metadata files of the mods in the chosen version's mods folder and compares dependencies, incompatibilities and duplicates. Only local files are read; nothing goes over the network.
+- **Check for updates**: when clicked, sends the SHA-1 of each mod file together with the version's game version and mod loader to `api.modrinth.com`, and nothing else. Files Modrinth does not know are not checked.
+- **Update**: once confirmed, new files are downloaded only from HTTPS addresses on `cdn.modrinth.com`, and their size and SHA-1 must match what Modrinth lists, or they are discarded. Only verified files go into the mods folder; the old files are moved to a backup folder in Campfire's data folder, never deleted. Mods are not updated while the game is running.
+- **Crash analysis**: reads only the crash reports, game logs and Java error reports on this computer, without network access, and uploads nothing. **Copy result** puts the result on the clipboard with the Windows user name and the game account name replaced.
+
 ## Android
 
 The Android app follows the principles above and identifies itself as `Campfire-Android/version`. Its network activity is listed below; there is none beyond it:
@@ -181,7 +217,7 @@ Even if one party were controlled by someone else, the consequences are clearly 
 
 | Party controlled | Possible effect | Not possible |
 | --- | --- | --- |
-| Campfire service | Display misleading notice texts and web links; alter the lobby list and map catalog; announce an "update" that cannot be installed | Install or run any program; change your settings; read your files |
+| Campfire service | Display misleading notice texts and web links; alter the lobby list and map catalog; add other nodes to the relay server list; announce an "update" that cannot be installed | Install or run any program; change your settings; read your files |
 | A download mirror or accelerator | Cause downloads to fail | Replace an update or the multiplayer component, as signature and hash checks reject it |
 | A network or relay node | Observe your IP address and connection times; cause connections to fail | Read game data; reach any port other than the host's game |
 | Another player in the room | In-game interaction, as in any Minecraft multiplayer session | Reach other services or files on your computer |
@@ -206,11 +242,22 @@ Even if one party were controlled by someone else, the consequences are clearly 
 | Fixed hashes and download addresses of the multiplayer component | [EasyTierPackage.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/EasyTierPackage.cs) |
 | Configuration of the multiplayer component | [EasyTierConfig.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/EasyTierConfig.cs) |
 | Built-in public nodes | [PublicNodes.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/PublicNodes.cs) |
+| Fetching and checking the relay server list | `RefreshListAsync` and `ParseList` in [PublicNodes.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/PublicNodes.cs) |
+| Fields sent by feedback and node submission | [Submissions.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Online/Submissions.cs) |
 | Node latency test | [NodeProbe.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/NodeProbe.cs) |
 | Fields sent by the lobby | [LobbyClient.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Lobby/LobbyClient.cs) |
 | Map address limits and unpacking protection | [MapImages.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Worlds/MapImages.cs), `MapDownloader.cs`, `WorldImporter.cs` |
 | What the host's mod list and file serving cover | [ModHost.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModHost.cs), [RoomServer.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Room/RoomServer.cs) |
 | Download address limits and checks for mods | [ModrinthLookup.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModrinthLookup.cs), `CurseForgeLookup.cs`, `ModSync.cs` |
+| Mod update lookup and replacement | [ModUpdates.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModUpdates.cs) |
+| Files read by the crash analysis | [CrashSources.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Crash/CrashSources.cs) |
 | The in-game Java component | [java-agent](https://github.com/Xocio/Campfire/tree/main/src/java-agent/src) |
+| Android: service address, updates and notices | [UpdateChecker.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/data/UpdateChecker.kt), `Notices.kt` |
+| Android: lobby | [LobbyClient.kt](https://github.com/Xocio/Campfire/blob/main/src/android/core/src/main/kotlin/top/mccampfire/core/lobby/LobbyClient.kt) |
+| Android: voice mod download | [VoiceMod.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/game/VoiceMod.kt) |
+| Android: hash check of the multiplayer component | [build.gradle.kts](https://github.com/Xocio/Campfire/blob/main/src/android/easytier/build.gradle.kts) |
+| Android: usage statistics | [Telemetry.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/data/Telemetry.kt) |
+| Android: lobby listing | [LobbyPublisher.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/lobby/LobbyPublisher.kt) |
+| Android: skin faces | [PlayerHeads.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/link/PlayerHeads.kt) |
 
 Should Campfire behave differently from this page, or should you discover a security issue, please report it in [Issues](https://github.com/Xocio/Campfire/issues).

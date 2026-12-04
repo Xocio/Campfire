@@ -15,7 +15,7 @@
 3. **无需管理员权限。** Campfire 以普通权限运行，不安装驱动，不创建虚拟网卡，不写入系统目录。
 4. **不触及账号。** Campfire 不读取、不保存、不上传任何登录凭据。
 5. **启动器修复完全离线。** 修复仅在本机修改文件，不联网，也不为启动器添加任何联网行为。
-6. **源码构建不连接 Campfire 服务。** 服务地址仅在正式版构建时写入。自行构建的版本不具备更新检查、公告、使用统计、联机大厅、在线地图与 CurseForge 模组查询，邀请码联机不受影响。
+6. **源码构建不连接 Campfire 服务。** 服务地址仅在正式版构建时写入。自行构建的版本不具备更新检查、公告、使用统计、联机大厅、在线地图、CurseForge 模组查询、中转服务器列表更新、建议与反馈及提交节点，邀请码联机不受影响。
 
 ## 联网清单
 
@@ -26,12 +26,16 @@
 | 使用统计 | Campfire 服务 | 授权后每日至多一次 | 默认不发送，授权后亦可随时关闭 |
 | 联机大厅 | Campfire 服务 | 浏览大厅或公开房间时 | 不使用即不连接 |
 | 在线地图 | Campfire 服务、CurseForge 文件服务器 | 浏览地图或下载地图时 | 不使用即不连接 |
+| 建议与反馈 | Campfire 服务 | 仅在点击 **提交** 时 | 不使用即不连接 |
+| 提交节点 | 所填写的节点、Campfire 服务 | 仅在点击 **测试并提交** 时 | 不使用即不连接 |
 | 下载联机组件 | Gitee、GitHub 及两个 GitHub 下载加速服务 | 首次联机时 | 不使用多人联机即不下载 |
 | 多人联机 | 联机节点与房间内的其他玩家 | 房间开启期间 | 节点、中转与隐藏 IP 均可配置 |
 | 中转服务器测速 | 已启用的内置联机节点 | 联机组件已下载时，启动后及此后每半小时；打开联机设置或点击测试时 | 不使用多人联机即不进行 |
+| 中转服务器列表 | Campfire 服务 | 联机组件已下载时，与测速一同进行，至多每 6 小时一次 | 不使用多人联机即不获取 |
 | 皮肤头像 | Mojang 官方服务 | 房间内有正版玩家时 | 可在 联机设置 › 隐私 中关闭 |
 | 模组同步 | Modrinth、Campfire 服务、CurseForge 文件服务器、房间内的房主 | 在模组同步页面开始同步时 | 不使用即不连接；房主可随时关闭模组同步与模组下载 |
 | 语音 | Modrinth、房间内的其他玩家 | 房主开启语音时，或玩家安装语音模组时 | 默认关闭，房主可在房间页面随时关闭 |
+| 模组更新 | Modrinth | 在模组检查页面点击 **检查更新** 或 **更新** 时 | 不使用即不连接 |
 | 游戏内组件的名称映射表 | Mojang 官方服务及其国内镜像 | 房主运行需要映射表的游戏版本时 | 不使用多人联机即不下载 |
 | 打开网页 | 系统浏览器 | 仅在点击链接或按钮时 | — |
 
@@ -89,6 +93,27 @@
 - 地图文件与预览图仅从 CurseForge 的文件服务器 `forgecdn.net` 下载，其余地址一概拒绝，下载完成后以 SHA-1 校验。
 - 地图属于存档数据而非程序。导入时仅解压至所选的存档文件夹，任何试图写入该文件夹之外的文件都会被拒绝。
 
+### 中转服务器列表
+
+- **发送**：不发送任何内容，所有用户获得的列表相同。
+- **接收**：经开发者审核的联机节点的编号、地址、提供者名称、地区与线路，以及是否限速。
+- **约束**：
+  - 列表中的地址仅作为联机节点使用，格式不符的条目会被忽略。
+  - 列表保存于本机。无法连接服务时沿用上次的列表；从未获取成功时，使用程序内置的列表。
+  - 各节点仍可在 联机设置 › 中转服务器 中逐一停用，亦可仅使用自行填写的节点。
+
+### 建议与反馈
+
+仅在点击 **提交** 时发送：反馈类型、填写的内容、一项联系方式（QQ 号、邮箱或手机号），以及 Campfire 版本、Windows 版本与界面语言。
+
+服务器依据网络来源推断大致的国家与省份；IP 地址仅以加盐摘要的形式保存，用于限制提交频率。联系方式仅在管理后台显示，不会公开。反馈记录保存至开发者删除。
+
+### 提交节点
+
+1. 点击 **测试并提交** 后，Campfire 先从本机连接所填写的节点并测得延迟，方式与中转服务器测速相同。
+2. 测试通过后，向服务发送节点地址、名称、地区与线路、带宽、说明，以及一项联系方式（QQ 号或手机号）。IP 地址的处理与建议与反馈相同。
+3. 审核通过后，节点地址、名称、地区与线路将出现在所有用户的中转服务器列表中；联系方式、带宽与说明仅开发者可见。
+
 ## 多人联机
 
 ### 联机组件
@@ -104,18 +129,22 @@
 
 ### 节点与连接
 
-- **联机节点**用于帮助同一房间的玩家互相发现。内置公共节点为 EasyTier 社区节点 `225284.xyz`、`easytier.weiai.org.cn`、`et.basd1.de`、`et.sumnight.top`、`et.chinokou.cn`、`et-public.lctn.top`、`et.南梁.com`、`etnode.zkitefly.eu.org`，以及一个以 IP 地址接入的重庆移动节点。各节点可在 联机设置 › 中转服务器 中逐一启用或停用，亦可仅使用自行填写的节点。
+- **联机节点**用于帮助同一房间的玩家互相发现。内置公共节点为 EasyTier 社区节点 `225284.xyz`、`easytier.weiai.org.cn`、`et.basd1.de`、`et.sumnight.top`、`et.chinokou.cn`、`et-public.lctn.top`、`et.南梁.com`、`etnode.zkitefly.eu.org`，以及一个以 IP 地址接入的重庆移动节点。各节点可在 联机设置 › 中转服务器 中逐一启用或停用，亦可仅使用自行填写的节点。正式版会以 Campfire 服务提供的[中转服务器列表](#中转服务器列表)取代内置列表。
 - **测速**：Campfire 以一个名称随机、不接受任何连接的临时网络逐一连接内置节点，以测得往返延迟，测完即断开。测速不传输任何游戏数据，节点运营方仅能获知你的 IP 地址与连接时间。标题栏的指示灯据此显示节点状态。
+- **自动挑选中转服务器**：开启后，创建或加入房间时不连接最近一小时内测速无法连接的内置节点，其余节点按延迟从低到高排列；没有测速结果或全部无法连接时，照常连接全部已启用的节点。此项只使用已有的测速结果，不产生额外的连接。
 - Campfire 优先在玩家之间建立直连。为此，联机组件可能向公共 STUN 服务探测网络类型，并可能通过 UPnP 在路由器上建立临时的端口映射。
 - 仅在允许中转且直连失败时，游戏数据才会经中转节点传输。
 - 游戏数据在玩家之间加密传输，节点无法读取。节点运营方可获知你的 IP 地址与连接时间。
 - 开启 **隐藏我的 IP 地址** 后，全部数据均经中转节点传输，其他玩家无从得知你的 IP 地址，但中转节点的运营方仍可获知。
+- **日志**：Campfire 写入本机联机日志的公网 IP 地址只保留前两段，例如 `120.231.*.*`，局域网与虚拟网络地址不受影响。
 
 相关选项见[网络与隐私](./network)。
 
 ### 房间内共享的信息
 
-房间内的其他玩家可以看到你的玩家名称、设备标识，以及你是否使用正版账号；在开启相应选项时，还可看到你的正版 UUID 与 Campfire 版本。设备标识为随机生成，可随时重置。
+房间内的其他玩家可以看到你的玩家名称、设备标识，以及你是否使用正版账号；在开启相应选项时，还可看到你的正版 UUID 与 Campfire 版本。设备标识为随机生成，可随时重置。加入房间后，你到房主的延迟、连接方式是直连还是中转，以及丢包率，也会随心跳发给房主，并显示在房间内所有玩家的列表中。
+
+房主开启 **白名单** 后，不在白名单中的设备与游戏内玩家名称会被房间拒绝。白名单只保存在房主本机的数据目录中，不会上传。
 
 作为房主时，若开启模组同步，房间内的玩家还可看到你的游戏版本、模组加载器，以及模组文件夹中各模组的文件名、名称、版本、SHA-1 与 CurseForge 指纹。模组同步可在联机设置中以 **允许玩家同步我的模组** 设定，亦可在房间页面随时开启或关闭，关闭后立即生效。
 
@@ -149,6 +178,13 @@ Campfire 会将一个小型 Java 组件附加到**房主本机**正在运行的�
 - **玩家安装模组**：玩家点击 **安装语音模组** 并确认后，Campfire 优先下载与房主完全相同的文件，Modrinth 未收录时改为适用于该游戏版本的最新正式版。文件仅写入与房主游戏版本及加载器相同的本机版本的模组文件夹。
 - **语音数据**：语音数据由模组在玩家与房主之间传输，并经联机网络加密，Campfire 不读取、不保存任何语音内容。
 
+## 模组检查与崩溃分析
+
+- **模组检查**：读取所选版本模组文件夹中各模组自带的说明文件，比对前置、不兼容与重复的模组，全程只读本机文件，不联网。
+- **检查更新**：点击后，以各模组文件的 SHA-1、该版本的游戏版本与模组加载器向 `api.modrinth.com` 查询，只发送这三项。Modrinth 未收录的文件不会被检查。
+- **更新**：确认后，新文件仅自 `cdn.modrinth.com` 的 HTTPS 地址下载，大小与 SHA-1 须与 Modrinth 所列一致，否则即被丢弃。校验通过后才放入模组文件夹，旧文件移至 Campfire 数据目录中的备份文件夹，不会被删除。游戏正在运行时不会更新。
+- **崩溃分析**：只读取本机的崩溃报告、游戏日志与 Java 错误报告，不联网，不上传任何文件。**复制结果** 会将分析结果复制到剪贴板，其中的 Windows 用户名与游戏账号名称会被替换。
+
 ## Android 版
 
 Android 版遵循上述设计原则，以 `Campfire-Android/版本号` 作为客户端标识。它的联网行为如下，除此之外不存在其他联网行为：
@@ -181,7 +217,7 @@ Android 版遵循上述设计原则，以 `Campfire-Android/版本号` 作为客
 
 | 受控的一方 | 影响范围 | 无法做到 |
 | --- | --- | --- |
-| Campfire 服务 | 显示不实的公告文字与网页链接；篡改大厅列表与地图目录；提示一个无法安装的“更新” | 安装或运行任何程序；更改你的设置；读取你的文件 |
+| Campfire 服务 | 显示不实的公告文字与网页链接；篡改大厅列表与地图目录；向中转服务器列表加入其他节点；提示一个无法安装的“更新” | 安装或运行任何程序；更改你的设置；读取你的文件 |
 | 下载镜像或加速服务 | 致使下载失败 | 替换更新或联机组件，签名与哈希校验会将其拒绝 |
 | 联机节点或中转节点 | 获知你的 IP 地址与连接时间；致使连接失败 | 读取游戏数据；访问房主游戏以外的端口 |
 | 房间内的其他玩家 | 与常规 Minecraft 联机相同的游戏内互动 | 访问你电脑上的其他服务与文件 |
@@ -206,11 +242,22 @@ Android 版遵循上述设计原则，以 `Campfire-Android/版本号` 作为客
 | 联机组件的固定哈希与下载地址 | [EasyTierPackage.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/EasyTierPackage.cs) |
 | 联机组件的配置 | [EasyTierConfig.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/EasyTierConfig.cs) |
 | 内置公共节点 | [PublicNodes.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/PublicNodes.cs) |
+| 中转服务器列表的获取与校验 | [PublicNodes.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/PublicNodes.cs) 中的 `RefreshListAsync`、`ParseList` |
+| 建议与反馈、提交节点发送的字段 | [Submissions.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Online/Submissions.cs) |
 | 节点测速 | [NodeProbe.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Runtime/NodeProbe.cs) |
 | 联机大厅发送的字段 | [LobbyClient.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Lobby/LobbyClient.cs) |
 | 地图下载地址限制与解压保护 | [MapImages.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Worlds/MapImages.cs)、`MapDownloader.cs`、`WorldImporter.cs` |
 | 模组列表与文件提供范围 | [ModHost.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModHost.cs)、[RoomServer.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Link/Room/RoomServer.cs) |
 | 模组下载地址限制与校验 | [ModrinthLookup.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModrinthLookup.cs)、`CurseForgeLookup.cs`、`ModSync.cs` |
+| 模组更新的查询与替换 | [ModUpdates.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Mods/ModUpdates.cs) |
+| 崩溃分析读取的文件 | [CrashSources.cs](https://github.com/Xocio/Campfire/blob/main/src/Campfire/Crash/CrashSources.cs) |
 | 游戏内 Java 组件 | [java-agent](https://github.com/Xocio/Campfire/tree/main/src/java-agent/src) |
+| Android 版的服务地址、更新与公告 | [UpdateChecker.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/data/UpdateChecker.kt)、`Notices.kt` |
+| Android 版的联机大厅 | [LobbyClient.kt](https://github.com/Xocio/Campfire/blob/main/src/android/core/src/main/kotlin/top/mccampfire/core/lobby/LobbyClient.kt) |
+| Android 版的语音模组下载 | [VoiceMod.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/game/VoiceMod.kt) |
+| Android 版联机组件的哈希校验 | [build.gradle.kts](https://github.com/Xocio/Campfire/blob/main/src/android/easytier/build.gradle.kts) |
+| Android 版的使用统计 | [Telemetry.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/data/Telemetry.kt) |
+| Android 版的大厅公开 | [LobbyPublisher.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/lobby/LobbyPublisher.kt) |
+| Android 版的皮肤头像 | [PlayerHeads.kt](https://github.com/Xocio/Campfire/blob/main/src/android/app/src/main/java/top/mccampfire/app/link/PlayerHeads.kt) |
 
 如发现与本页不符的行为，或任何安全问题，请提交至 [Issues](https://github.com/Xocio/Campfire/issues)。

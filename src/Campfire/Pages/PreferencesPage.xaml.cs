@@ -102,6 +102,7 @@ namespace Campfire.Pages
             var target = sender == NavGeneral ? PanGeneral
                 : sender == NavLink ? PanLink
                 : sender == NavSupport ? PanSupport
+                : sender == NavFeedback ? PanFeedback
                 : sender == NavAbout ? PanAbout
                 : sender == NavLicenses ? PanLicenses
                 : (FrameworkElement)PanPersonalize;
@@ -115,10 +116,10 @@ namespace Campfire.Pages
         private int SectionOrder(FrameworkElement section)
         {
             return section == PanGeneral ? 1 : section == PanLink ? 2 : section == PanSupport ? 3
-                : section == PanAbout ? 4 : section == PanLicenses ? 5 : 0;
+                : section == PanFeedback ? 4 : section == PanAbout ? 5 : section == PanLicenses ? 6 : 0;
         }
 
-        /// <summary>Switches to a section by name: personalize, general, link, support, about or licenses.</summary>
+        /// <summary>Switches to a section by name: personalize, general, link, support, feedback, about or licenses.</summary>
         internal bool ShowSection(string name)
         {
             RadioButton nav;
@@ -128,6 +129,7 @@ namespace Campfire.Pages
                 case "general": nav = NavGeneral; break;
                 case "link": nav = NavLink; break;
                 case "support": nav = NavSupport; break;
+                case "feedback": nav = NavFeedback; break;
                 case "about": nav = NavAbout; break;
                 case "licenses": nav = NavLicenses; break;
                 default: return false;

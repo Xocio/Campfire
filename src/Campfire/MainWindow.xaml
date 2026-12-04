@@ -195,6 +195,7 @@
                 <pages:ModsPage x:Name="PageMods" Visibility="Hidden" />
                 <pages:BackupPage x:Name="PageBackup" Visibility="Hidden" />
                 <pages:RoomSettingsPage x:Name="PageRoomSettings" Visibility="Hidden" />
+                <pages:NodeSubmitPage x:Name="PageNodeSubmit" Visibility="Hidden" />
                 <pages:ModManagerPage x:Name="PageModCheck" Visibility="Hidden" />
                 <pages:CrashPage x:Name="PageCrash" Visibility="Hidden" />
 

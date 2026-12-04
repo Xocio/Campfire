@@ -15,17 +15,25 @@ namespace Campfire.Link.Room
     /// </summary>
     internal sealed class RoomClient : IDisposable
     {
+        /// <summary>Time limit of the requests that carry mod lists and mod files.</summary>
         private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(64);
+
+        /// <summary>Time limit of the small requests, such as the heartbeat and the player list.</summary>
+        private static readonly TimeSpan QuickTimeout = TimeSpan.FromSeconds(10);
 
         private readonly TcpClient _client;
         private readonly NetworkStream _stream;
         private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
+        private volatile bool _closed;
 
         private RoomClient(TcpClient client)
         {
             _client = client;
             _stream = client.GetStream();
         }
+
+        /// <summary>Whether the connection is closed: disposed, or ended by a failed or expired request.</summary>
+        public bool IsClosed => _closed;
 
         /// <summary>
         /// Connects and confirms that a room service answers. Returns <c>null</c> when nothing usable answers yet.
@@ -68,7 +76,7 @@ namespace Campfire.Link.Room
         /// <summary>The host's game port.</summary>
         public async Task<int> GetServerPortAsync(CancellationToken cancellation)
         {
-            var response = await SendAsync(RoomProtocol.ServerPort, null, RequestTimeout, cancellation).ConfigureAwait(false);
+            var response = await SendAsync(RoomProtocol.ServerPort, null, QuickTimeout, cancellation).ConfigureAwait(false);
             if (!response.IsOk || response.Body.Length != 2)
                 throw new InvalidDataException("The host has no game running (status " + response.Status + ").");
             return (response.Body[0] << 8) | response.Body[1];
@@ -78,7 +86,7 @@ namespace Campfire.Link.Room
         public async Task SendHeartbeatAsync(PlayerProfile self, CancellationToken cancellation)
         {
             string json = Json.Serialize(self.ToJson(includeKind: false));
-            var response = await SendAsync(RoomProtocol.PlayerPing, Encoding.UTF8.GetBytes(json), RequestTimeout, cancellation)
+            var response = await SendAsync(RoomProtocol.PlayerPing, Encoding.UTF8.GetBytes(json), QuickTimeout, cancellation)
                 .ConfigureAwait(false);
             if (!response.IsOk)
             {
@@ -96,7 +104,7 @@ namespace Campfire.Link.Room
         /// <summary>Everyone in the room as the host sees it.</summary>
         public async Task<IReadOnlyList<PlayerProfile>> GetPlayersAsync(CancellationToken cancellation)
         {
-            var response = await SendAsync(RoomProtocol.PlayerList, null, RequestTimeout, cancellation).ConfigureAwait(false);
+            var response = await SendAsync(RoomProtocol.PlayerList, null, QuickTimeout, cancellation).ConfigureAwait(false);
             if (!response.IsOk)
                 throw new InvalidDataException("Player list rejected.");
 
@@ -108,7 +116,7 @@ namespace Campfire.Link.Room
         /// <summary>The request kinds the host's room service answers.</summary>
         public async Task<IReadOnlyList<string>> GetProtocolsAsync(CancellationToken cancellation)
         {
-            var response = await SendAsync(RoomProtocol.Protocols, null, RequestTimeout, cancellation).ConfigureAwait(false);
+            var response = await SendAsync(RoomProtocol.Protocols, null, QuickTimeout, cancellation).ConfigureAwait(false);
             if (!response.IsOk)
                 return Array.Empty<string>();
             return Encoding.UTF8.GetString(response.Body).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
@@ -135,7 +143,7 @@ namespace Campfire.Link.Room
         /// <summary>The room's name, announcement and player limit.</summary>
         public async Task<RoomInfo> GetRoomInfoAsync(CancellationToken cancellation)
         {
-            var response = await SendAsync(RoomProtocol.Room, null, RequestTimeout, cancellation).ConfigureAwait(false);
+            var response = await SendAsync(RoomProtocol.Room, null, QuickTimeout, cancellation).ConfigureAwait(false);
             if (!response.IsOk)
                 throw new InvalidDataException("Room request rejected.");
             return RoomInfo.FromJson(Json.TryParse(Encoding.UTF8.GetString(response.Body)))
@@ -145,7 +153,7 @@ namespace Campfire.Link.Room
         /// <summary>The host's voice chat, or <c>null</c> while the host has it off.</summary>
         public async Task<Mods.VoiceOffer> GetVoiceAsync(CancellationToken cancellation)
         {
-            var response = await SendAsync(RoomProtocol.Voice, null, RequestTimeout, cancellation).ConfigureAwait(false);
+            var response = await SendAsync(RoomProtocol.Voice, null, QuickTimeout, cancellation).ConfigureAwait(false);
             if (!response.IsOk)
             {
                 if (Encoding.UTF8.GetString(response.Body) == RoomServer.VoiceOffReply)
@@ -171,8 +179,8 @@ namespace Campfire.Link.Room
 
         public void Dispose()
         {
+            _closed = true;
             _client.Close();
-            _lock.Dispose();
         }
 
         /// <summary>Whether <paramref name="ex"/> means the connection failed rather than a programming error.</summary>
@@ -187,6 +195,8 @@ namespace Campfire.Link.Room
             await _lock.WaitAsync(cancellation).ConfigureAwait(false);
             try
             {
+                if (_closed)
+                    throw new ObjectDisposedException(nameof(RoomClient));
                 // Closing the socket ends a stuck request.
                 using (var expiry = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
                 using (expiry.Token.Register(_client.Close))
@@ -202,6 +212,13 @@ namespace Campfire.Link.Room
                         throw new TimeoutException("The host did not answer " + kind + ".", ex);
                     }
                 }
+            }
+            catch (Exception)
+            {
+                // A request that does not finish closes the connection.
+                _closed = true;
+                _client.Close();
+                throw;
             }
             finally
             {

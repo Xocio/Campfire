@@ -114,6 +114,9 @@ class RoomServiceTest {
         client.heartbeat(guest('b'))
         now += 11_000
         server.removeSilentGuests()
+        assertEquals(2, client.players().size)
+        now += 20_000
+        server.removeSilentGuests()
         assertEquals(1, client.players().size)
     }
 

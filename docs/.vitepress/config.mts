@@ -108,8 +108,8 @@ export default defineConfig({
       lang: 'zh-CN',
       themeConfig: {
         nav: [
-          { text: '指南', link: '/guide/what-is-campfire', activeMatch: '^/guide/(?!multiplayer|room|lobby|mods|voice|network)' },
-          { text: '多人联机', link: '/guide/multiplayer', activeMatch: '^/guide/(multiplayer|room|lobby|mods|voice|network)' },
+          { text: '指南', link: '/guide/what-is-campfire', activeMatch: '^/guide/(?!multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
+          { text: '多人联机', link: '/guide/multiplayer', activeMatch: '^/guide/(multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
           { text: '下载', link: '/download' },
           ...versionMenu(['更新日志', '历史版本'])
         ],
@@ -131,7 +131,8 @@ export default defineConfig({
                 { text: '房间管理', link: '/guide/room' },
                 { text: '模组同步', link: '/guide/mods' },
                 { text: '语音聊天', link: '/guide/voice' },
-                { text: '网络与隐私', link: '/guide/network' }
+                { text: '网络与隐私', link: '/guide/network' },
+                { text: '搭建联机节点', link: '/guide/self-hosted-node' }
               ]
             },
             {
@@ -196,8 +197,8 @@ export default defineConfig({
       description: '先進的 Minecraft 工具箱',
       themeConfig: {
         nav: [
-          { text: '指南', link: '/zh-hant/guide/what-is-campfire', activeMatch: '^/zh-hant/guide/(?!multiplayer|room|lobby|mods|voice|network)' },
-          { text: '多人連線', link: '/zh-hant/guide/multiplayer', activeMatch: '^/zh-hant/guide/(multiplayer|room|lobby|mods|voice|network)' },
+          { text: '指南', link: '/zh-hant/guide/what-is-campfire', activeMatch: '^/zh-hant/guide/(?!multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
+          { text: '多人連線', link: '/zh-hant/guide/multiplayer', activeMatch: '^/zh-hant/guide/(multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
           { text: '下載', link: '/zh-hant/download' },
           ...versionMenu(['更新日誌', '歷史版本'])
         ],
@@ -219,7 +220,8 @@ export default defineConfig({
                 { text: '房間管理', link: '/zh-hant/guide/room' },
                 { text: '模組同步', link: '/zh-hant/guide/mods' },
                 { text: '語音聊天', link: '/zh-hant/guide/voice' },
-                { text: '網路與隱私', link: '/zh-hant/guide/network' }
+                { text: '網路與隱私', link: '/zh-hant/guide/network' },
+                { text: '架設連線節點', link: '/zh-hant/guide/self-hosted-node' }
               ]
             },
             {
@@ -284,8 +286,8 @@ export default defineConfig({
       description: '先進嘅 Minecraft 工具箱',
       themeConfig: {
         nav: [
-          { text: '指南', link: '/yue/guide/what-is-campfire', activeMatch: '^/yue/guide/(?!multiplayer|room|lobby|mods|voice|network)' },
-          { text: '多人聯機', link: '/yue/guide/multiplayer', activeMatch: '^/yue/guide/(multiplayer|room|lobby|mods|voice|network)' },
+          { text: '指南', link: '/yue/guide/what-is-campfire', activeMatch: '^/yue/guide/(?!multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
+          { text: '多人聯機', link: '/yue/guide/multiplayer', activeMatch: '^/yue/guide/(multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
           { text: '下載', link: '/yue/download' },
           ...versionMenu(['更新日誌', '歷史版本'])
         ],
@@ -307,7 +309,8 @@ export default defineConfig({
                 { text: '房間管理', link: '/yue/guide/room' },
                 { text: '模組同步', link: '/yue/guide/mods' },
                 { text: '語音聊天', link: '/yue/guide/voice' },
-                { text: '網絡與隱私', link: '/yue/guide/network' }
+                { text: '網絡與隱私', link: '/yue/guide/network' },
+                { text: '搭建聯機節點', link: '/yue/guide/self-hosted-node' }
               ]
             },
             {
@@ -372,8 +375,8 @@ export default defineConfig({
       description: 'An advanced Minecraft toolbox',
       themeConfig: {
         nav: [
-          { text: 'Guide', link: '/en/guide/what-is-campfire', activeMatch: '^/en/guide/(?!multiplayer|room|lobby|mods|voice|network)' },
-          { text: 'Multiplayer', link: '/en/guide/multiplayer', activeMatch: '^/en/guide/(multiplayer|room|lobby|mods|voice|network)' },
+          { text: 'Guide', link: '/en/guide/what-is-campfire', activeMatch: '^/en/guide/(?!multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
+          { text: 'Multiplayer', link: '/en/guide/multiplayer', activeMatch: '^/en/guide/(multiplayer|room|lobby|mods|voice|network|self-hosted-node)' },
           { text: 'Download', link: '/en/download' },
           ...versionMenu(['Changelog', 'All releases'])
         ],
@@ -395,7 +398,8 @@ export default defineConfig({
                 { text: 'Managing a Room', link: '/en/guide/room' },
                 { text: 'Mod Sync', link: '/en/guide/mods' },
                 { text: 'Voice Chat', link: '/en/guide/voice' },
-                { text: 'Network and Privacy', link: '/en/guide/network' }
+                { text: 'Network and Privacy', link: '/en/guide/network' },
+                { text: 'Hosting a Node', link: '/en/guide/self-hosted-node' }
               ]
             },
             {

@@ -28,9 +28,13 @@ namespace Campfire.Pages
         {
             InitializeComponent();
 
-            foreach (var node in PublicNodes.All)
-                PanServers.Children.Add(CreateServerRow(node));
+            BuildServerRows();
             PublicNodes.Changed += (sender, e) => Dispatcher.BeginInvoke(new Action(UpdateServers));
+            PublicNodes.ListChanged += (sender, e) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                BuildServerRows();
+                Load();
+            }));
 
             foreach (int seconds in LinkSettings.SearchTimeoutChoices)
             {
@@ -121,7 +125,7 @@ namespace Campfire.Pages
                 ChkLanShare.IsChecked = LinkSettings.ShareWithLan;
                 foreach (var row in _servers)
                 {
-                    row.Check.Content = Text.Get(row.Node.RegionKey);
+                    row.Check.Content = row.Node.RegionText;
                     row.Check.IsChecked = LinkSettings.IsNodeEnabled(row.Node);
                     string provider = Text.Format("Settings.ServerProvider", row.Node.Provider);
                     row.Provider.Text = row.Node.IsLimited ? provider + " · " + Text.Get("Settings.ServerLimited") : provider;
@@ -291,6 +295,15 @@ namespace Campfire.Pages
             public TextBlock Latency;
         }
 
+        /// <summary>One row per node of the current list.</summary>
+        private void BuildServerRows()
+        {
+            PanServers.Children.Clear();
+            _servers.Clear();
+            foreach (var node in PublicNodes.All)
+                PanServers.Children.Add(CreateServerRow(node));
+        }
+
         private FrameworkElement CreateServerRow(PublicNode node)
         {
             var row = new ServerRow { Node = node };
@@ -384,11 +397,53 @@ namespace Campfire.Pages
             await TestServersAsync();
         }
 
+        /// <summary>Address of the docs page on hosting a node, in the display language.</summary>
+        private static string SelfHostGuideUrl
+        {
+            get
+            {
+                const string docs = "https://mccampfire.top/";
+                switch (Text.Language)
+                {
+                    case AppLanguage.English:
+                        return docs + "en/guide/self-hosted-node";
+                    case AppLanguage.TraditionalChinese:
+                        return docs + "zh-hant/guide/self-hosted-node";
+                    case AppLanguage.Cantonese:
+                        return docs + "yue/guide/self-hosted-node";
+                    default:
+                        return docs + "guide/self-hosted-node";
+                }
+            }
+        }
+
+        /// <summary>Raised when the user wants to submit a node for the public list.</summary>
+        public event EventHandler NodeSubmitRequested;
+
+        private void BtnSelfHostSubmit_Click(object sender, RoutedEventArgs e)
+        {
+            NodeSubmitRequested?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void BtnSelfHostGuide_Click(object sender, RoutedEventArgs e)
+        {
+            string url = SelfHostGuideUrl;
+            try
+            {
+                Browser.Open(url);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                _ = Dialogs.Of(this).ErrorAsync(Text.Get("Dialog.BrowserFailedTitle"), Text.Format("Dialog.BrowserFailed", url, ex.Message));
+            }
+        }
+
         private async Task TestServersAsync()
         {
             _testError = null;
             try
             {
+                await PublicNodes.RefreshListAsync();
                 await PublicNodes.TestAsync();
                 _componentMissing = false;
             }

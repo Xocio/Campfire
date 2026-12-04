@@ -1,9 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Campfire.Link.Runtime;
+using Campfire.Localization;
+using Campfire.Online;
 
 namespace Campfire.Link
 {
@@ -18,6 +24,15 @@ namespace Campfire.Link
             IsLimited = limited;
         }
 
+        /// <summary>A node from the service list, with its region and network in Simplified, Traditional and English.</summary>
+        public PublicNode(string id, string url, string provider, bool limited, string region, string regionTraditional, string regionEnglish)
+            : this(id, url, provider, limited)
+        {
+            Region = region;
+            RegionTraditional = regionTraditional;
+            RegionEnglish = regionEnglish;
+        }
+
         /// <summary>Stable name used in settings.</summary>
         public string Id { get; }
 
@@ -28,8 +43,27 @@ namespace Campfire.Link
         /// <summary>Whether the provider caps relayed traffic.</summary>
         public bool IsLimited { get; }
 
-        /// <summary>Localization key of the region and network shown for this node.</summary>
-        public string RegionKey => "Nodes.Region." + Id;
+        /// <summary>Region and network from the service list, or <c>null</c> for a built-in node.</summary>
+        public string Region { get; }
+
+        public string RegionTraditional { get; }
+
+        public string RegionEnglish { get; }
+
+        /// <summary>Region and network in the display language.</summary>
+        public string RegionText
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(Region))
+                    return Text.Get("Nodes.Region." + Id);
+                if (Text.Language == AppLanguage.English)
+                    return string.IsNullOrEmpty(RegionEnglish) ? Region : RegionEnglish;
+                if (Text.IsTraditional)
+                    return string.IsNullOrEmpty(RegionTraditional) ? Region : RegionTraditional;
+                return Region;
+            }
+        }
     }
 
     internal enum NodeHealth
@@ -57,9 +91,9 @@ namespace Campfire.Link
         private static Task _test;
 
         /// <summary>
-        /// Community nodes that relay traffic, from several providers.
+        /// Community nodes that relay traffic, from several providers. Used until the service list has been loaded once.
         /// </summary>
-        public static IReadOnlyList<PublicNode> All { get; } = new[]
+        private static readonly IReadOnlyList<PublicNode> BuiltIn = new[]
         {
             new PublicNode("sh-ct", "tcp://225284.xyz:11010", "海波"),
             new PublicNode("xm-ct", "tcp://easytier.weiai.org.cn:11010", "为爱，唯爱"),
@@ -72,8 +106,120 @@ namespace Campfire.Link
             new PublicNode("intl-wk", "https://etnode.zkitefly.eu.org/node2", "zkitefly"),
         };
 
+        private static readonly Regex NodeId = new Regex("^[a-z0-9][a-z0-9-]{0,31}$");
+
+        /// <summary>The service list is fetched again after this time.</summary>
+        private static readonly TimeSpan ListFreshness = TimeSpan.FromHours(6);
+
+        private static IReadOnlyList<PublicNode> _all = LoadSavedList() ?? BuiltIn;
+        private static DateTime? _listFetchedAt;
+
+        /// <summary>The nodes offered in settings and used by rooms: the last service list, or the built-in one.</summary>
+        public static IReadOnlyList<PublicNode> All => _all;
+
         /// <summary>Raised on the UI thread or a worker thread whenever a result or the testing state changes.</summary>
         public static event EventHandler Changed;
+
+        /// <summary>Raised on a worker thread when <see cref="All"/> was replaced by a different list.</summary>
+        public static event EventHandler ListChanged;
+
+        private static string SavedListPath => Path.Combine(LinkSettings.DataDirectory, "nodes.json");
+
+        /// <summary>Loads the node list from the service when the last one is older than six hours.</summary>
+        public static async Task RefreshListAsync()
+        {
+            if (!OnlineService.IsAvailable || _listFetchedAt.HasValue && DateTime.Now - _listFetchedAt.Value < ListFreshness)
+                return;
+            string text;
+            try
+            {
+                using (var timeout = new CancellationTokenSource())
+                using (var response = await OnlineService.Client.GetAsync(OnlineService.BaseUrl + "/v1/nodes",
+                           OnlineService.WithTimeout(timeout)).ConfigureAwait(false))
+                {
+                    if (!response.IsSuccessStatusCode)
+                        return;
+                    text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException)
+            {
+                return;
+            }
+
+            var list = ParseList(text);
+            if (list == null)
+                return;
+            _listFetchedAt = DateTime.Now;
+            try
+            {
+                Directory.CreateDirectory(LinkSettings.DataDirectory);
+                File.WriteAllText(SavedListPath, text, new UTF8Encoding(false));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+            }
+            Replace(list);
+        }
+
+        private static IReadOnlyList<PublicNode> LoadSavedList()
+        {
+            try
+            {
+                return File.Exists(SavedListPath) ? ParseList(File.ReadAllText(SavedListPath, Encoding.UTF8)) : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Reads the service list; returns <c>null</c> when it is malformed or holds no usable node.</summary>
+        private static IReadOnlyList<PublicNode> ParseList(string text)
+        {
+            if (!(Json.TryParse(text) is Dictionary<string, object> json) || !json.TryGetValue("nodes", out var value) || !(value is object[] items))
+                return null;
+            var nodes = new List<PublicNode>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in items.OfType<Dictionary<string, object>>())
+            {
+                string id = item.TryGetValue("id", out var i) ? i as string : null;
+                string url = item.TryGetValue("url", out var u) ? u as string : null;
+                string provider = item.TryGetValue("provider", out var p) ? p as string : null;
+                var region = item.TryGetValue("region", out var r) ? r as Dictionary<string, object> : null;
+                string zh = region != null && region.TryGetValue("zh", out var z) ? z as string : null;
+                if (id == null || !NodeId.IsMatch(id) || !seen.Add(id) || string.IsNullOrEmpty(provider) || string.IsNullOrEmpty(zh)
+                    || LinkSettings.ParseNodes(url, out var invalid).Count != 1 || invalid.Count > 0)
+                    continue;
+                string hant = region.TryGetValue("hant", out var h) ? h as string : null;
+                string en = region.TryGetValue("en", out var e) ? e as string : null;
+                bool limited = item.TryGetValue("limited", out var l) && l is bool flag && flag;
+                nodes.Add(new PublicNode(id, url, provider, limited, zh, hant, en));
+            }
+            return nodes.Count > 0 ? nodes : null;
+        }
+
+        /// <summary>Puts a new list in place; test results of nodes whose address changed are dropped.</summary>
+        private static void Replace(IReadOnlyList<PublicNode> list)
+        {
+            var old = _all;
+            bool same = old.Count == list.Count && old.Zip(list, (a, b) => a.Id == b.Id && a.Url == b.Url && a.Provider == b.Provider
+                && a.IsLimited == b.IsLimited && a.Region == b.Region && a.RegionTraditional == b.RegionTraditional
+                && a.RegionEnglish == b.RegionEnglish).All(x => x);
+            if (same)
+                return;
+
+            var kept = new HashSet<string>(list.Select(n => n.Id + " " + n.Url), StringComparer.Ordinal);
+            lock (Sync)
+            {
+                foreach (var node in old.Where(n => !kept.Contains(n.Id + " " + n.Url)))
+                    Latencies.Remove(node.Id);
+                _all = list;
+            }
+            ListChanged?.Invoke(null, EventArgs.Empty);
+            Evaluate();
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
 
         /// <summary>When the last complete test finished, or <c>null</c> before the first one.</summary>
         public static DateTime? TestedAt { get; private set; }
@@ -175,7 +321,7 @@ namespace Campfire.Link
             try
             {
                 await EasyTierPackage.InstallAsync(null, CancellationToken.None).ConfigureAwait(false);
-                await Task.WhenAll(All.Select(async node =>
+                await Task.WhenAll(_all.Select(async node =>
                 {
                     double? latency = await NodeProbe.MeasureAsync(node.Url, CancellationToken.None).ConfigureAwait(false);
                     lock (Sync)

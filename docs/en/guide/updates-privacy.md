@@ -55,6 +55,14 @@ Detailed records are deleted automatically after 90 days; only aggregate numbers
 
 After statistics are turned off, nothing more is sent. After **Reset statistics ID**, earlier reports can no longer be linked to this computer.
 
+## Feedback
+
+Suggestions and problems can be sent to the developer under **Settings › Feedback**. A submission contains the type of feedback, the text entered, one contact, namely a QQ number, email address or phone number, and the Campfire version, Windows version and display language.
+
+Selecting **Submit a node** under **Multiplayer settings › Everyone Helps Everyone** sends the node address, name, region and network, bandwidth, notes, and a QQ number or phone number. After approval, the address, name, region and network of the node appear in the relay server list of every user.
+
+The contact is visible only to the developer and is never published. The IP address is stored only as a salted hash, used to limit how often submissions can be made. Feedback is kept until the developer deletes it.
+
 ## Privacy in multiplayer
 
 Multiplayer privacy options, such as hiding your IP address, reading the game account and sharing skins, are described in [Network and Privacy](./network#privacy).

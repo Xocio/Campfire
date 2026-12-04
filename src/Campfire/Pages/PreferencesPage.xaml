@@ -76,6 +76,13 @@
                     <TextBlock Style="{StaticResource NavText}" Text="{loc:Text Prefs.NavSupport}" />
                 </StackPanel>
             </RadioButton>
+            <RadioButton x:Name="NavFeedback" GroupName="Nav" Style="{StaticResource PclNavItem}" Checked="Nav_Checked">
+                <StackPanel Orientation="Horizontal">
+                    <Path Style="{StaticResource NavIcon}"
+                          Data="M2.5,3.5 L13.5,3.5 L13.5,10.5 L7,10.5 L4.5,13 L4.5,10.5 L2.5,10.5 Z M5.5,7 L10.5,7" />
+                    <TextBlock Style="{StaticResource NavText}" Text="{loc:Text Prefs.NavFeedback}" />
+                </StackPanel>
+            </RadioButton>
             <RadioButton x:Name="NavAbout" GroupName="Nav" Style="{StaticResource PclNavItem}" Checked="Nav_Checked">
                 <StackPanel Orientation="Horizontal">
                     <Path Style="{StaticResource NavIcon}"
@@ -273,6 +280,11 @@
             <!-- ======================== Support ======================== -->
             <ScrollViewer x:Name="PanSupport" Style="{StaticResource SectionScroll}" Visibility="Hidden">
                 <pages:SupportPage Margin="10,8,10,8" />
+            </ScrollViewer>
+
+            <!-- ======================== Feedback ======================== -->
+            <ScrollViewer x:Name="PanFeedback" Style="{StaticResource SectionScroll}" Visibility="Hidden">
+                <pages:FeedbackPage Margin="10,8,10,8" />
             </ScrollViewer>
 
             <!-- ======================== About ======================== -->

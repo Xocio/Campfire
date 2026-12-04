@@ -127,16 +127,28 @@ namespace Campfire.Link.Runtime
         /// <param name="protocol">"tcp" or "udp".</param>
         public async Task<bool> AddPortForwardAsync(string protocol, IPEndPoint bind, IPEndPoint target, CancellationToken cancellation)
         {
-            for (int attempt = 0; attempt < 3; attempt++)
+            for (int attempt = 0; ; attempt++)
             {
                 string output = await RunCliAsync(cancellation, "port-forward", "add", protocol, Format(bind), Format(target))
                     .ConfigureAwait(false);
                 if (output != null)
                     return true;
+                // Takes the failed rule out of the list again.
+                await RemovePortForwardAsync(protocol, bind, target, cancellation).ConfigureAwait(false);
+                if (attempt == 2)
+                    break;
                 await Task.Delay(500 + attempt * 1000, cancellation).ConfigureAwait(false);
             }
             LinkLog.Warn($"Port forward {protocol} {Format(bind)} -> {Format(target)} failed.");
             return false;
+        }
+
+        /// <summary>Removes a forward from <paramref name="bind"/> to <paramref name="target"/>, every copy of it included.</summary>
+        /// <param name="protocol">"tcp" or "udp".</param>
+        public async Task<bool> RemovePortForwardAsync(string protocol, IPEndPoint bind, IPEndPoint target, CancellationToken cancellation)
+        {
+            return await RunCliAsync(cancellation, "port-forward", "remove", protocol, Format(bind), Format(target))
+                .ConfigureAwait(false) != null;
         }
 
         /// <summary>Replaces the UDP ports other members may reach on this computer; an empty list blocks them all.</summary>

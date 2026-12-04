@@ -69,6 +69,10 @@ tcp://example.com:11010 wss://example.com:443
 
 Invalid addresses are reported when saved and ignored when connecting. With every built-in server turned off, all players in the room must use the same custom nodes to find each other.
 
+## Everyone Helps Everyone
+
+A server or computer with a public IP address can host a multiplayer node of its own, entered under custom nodes for you and your friends; a node that stays reliable can be sent for review with **Submit a node**, and once approved it joins the relay server list of every Campfire. **View setup guide** opens [Hosting a Node](./self-hosted-node).
+
 ## Privacy
 
 ### Hide my IP address

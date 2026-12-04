@@ -62,6 +62,12 @@ namespace Campfire
                 OpenSubPage(PageRoomSettings, "Page.RoomSettings");
                 PageRoomSettings.Show(PageLink.Session);
             };
+            PagePreferences.LinkSettingsPage.NodeSubmitRequested += (sender, e) => OpenSubPage(PageNodeSubmit, "Page.NodeSubmit");
+            PageNodeSubmit.Submitted += (sender, e) =>
+            {
+                if (_subPages.Count > 0 && _subPages.Peek().Page == PageNodeSubmit)
+                    CloseSubPage();
+            };
             PageRecent.IsCurrentRoom = code => PageLink.IsCurrentRoom(code);
             PageRecent.ConfirmSwitch = PageLink.ConfirmSwitchAsync;
             PageRecent.CurrentRoomRequested += (sender, e) => OpenLinkPage();
@@ -412,6 +418,7 @@ namespace Campfire
                     break;
                 case "linksettings":
                 case "support":
+                case "feedback":
                 case "about":
                 case "licenses":
                     TabSettings.IsChecked = true;
@@ -802,7 +809,7 @@ namespace Campfire
         /// </summary>
         private async void WarmUpPages()
         {
-            var pages = new FrameworkElement[] { PageMaps, PageTools, PagePreferences, PageLink, PageRecent, PageDiagnostics, PageLobby, PageLobbyRoom, PageRepair, PageJre, PageWorld, PageMap, PageMods, PageBackup, PageRoomSettings, PageModCheck, PageCrash };
+            var pages = new FrameworkElement[] { PageMaps, PageTools, PagePreferences, PageLink, PageRecent, PageDiagnostics, PageLobby, PageLobbyRoom, PageRepair, PageJre, PageWorld, PageMap, PageMods, PageBackup, PageRoomSettings, PageNodeSubmit, PageModCheck, PageCrash };
             foreach (var page in pages)
             {
                 await Task.Delay(120);
@@ -1081,7 +1088,10 @@ namespace Campfire
 
         private static readonly TimeSpan RelayTestInterval = TimeSpan.FromMinutes(30);
 
-        /// <summary>Tests the relay servers shortly after start and then every half hour, once multiplayer was used.</summary>
+        /// <summary>
+        /// Loads the relay list and tests the servers shortly after start and then every half hour, once multiplayer
+        /// was used.
+        /// </summary>
         private async void StartRelayLamp()
         {
             PublicNodes.Changed += (sender, e) => Dispatcher.BeginInvoke(new Action(UpdateRelayLamp));
@@ -1099,6 +1109,7 @@ namespace Campfire
             // Downloading the component is left to the first room or an explicit test.
             if (PublicNodes.IsTesting || !EasyTierPackage.IsSupportedSystem || !await Task.Run(() => EasyTierPackage.IsInstalled()))
                 return;
+            await PublicNodes.RefreshListAsync();
             try
             {
                 await PublicNodes.TestAsync();
