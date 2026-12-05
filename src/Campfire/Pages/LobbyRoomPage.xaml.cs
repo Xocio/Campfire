@@ -145,6 +145,8 @@ namespace Campfire.Pages
                 case LobbyError.TooMany:
                 case LobbyError.Closed:
                     return Text.Get("Lobby.Problem." + error.Kind);
+                case LobbyError.DailyQuota:
+                    return Text.Get("Online.DailyQuota");
                 default:
                     return Text.Get("Lobby.NetworkError");
             }
@@ -164,8 +166,7 @@ namespace Campfire.Pages
             }
             catch (LobbyException ex)
             {
-                await dialogs.ErrorAsync(Text.Get("Lobby.ReportTitle"),
-                    ex.Kind == LobbyError.TooMany ? Text.Get("Lobby.Problem.TooMany") : Text.Get("Lobby.NetworkError"));
+                await dialogs.ErrorAsync(Text.Get("Lobby.ReportTitle"), JoinProblem(ex));
             }
         }
 

@@ -38,6 +38,7 @@ namespace Campfire.Pages
         private List<string> _versionChoices = new List<string>();
         private DateTime _loadedAt = DateTime.MinValue;
         private TimeSpan _refreshInterval = TimeSpan.FromSeconds(30);
+        private LobbyError _error;
         private ListState _state;
         private bool _loading;
         private bool _filling;
@@ -119,6 +120,7 @@ namespace Campfire.Pages
             }
             catch (LobbyException ex)
             {
+                _error = ex.Kind;
                 SetState(ex.Kind == LobbyError.NoService ? ListState.NoService : ListState.Error);
             }
             finally
@@ -258,7 +260,7 @@ namespace Campfire.Pages
                     break;
             }
             PanState.Visibility = key == null ? Visibility.Collapsed : Visibility.Visible;
-            LabState.Text = key == null ? "" : Text.Get(key);
+            LabState.Text = key == null ? "" : _state == ListState.Error ? LobbyText.ListProblem(_error) : Text.Get(key);
             SpinState.Visibility = _state == ListState.Loading ? Visibility.Visible : Visibility.Collapsed;
             BtnRetry.Visibility = _state == ListState.Error ? Visibility.Visible : Visibility.Collapsed;
             PanState.Margin = new Thickness(0, ListRooms.Children.Count > 0 ? 10 : 4, 0, 2);

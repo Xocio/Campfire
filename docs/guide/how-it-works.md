@@ -58,6 +58,8 @@ Campfire 使用 .NET 程序集读写库解析启动器，依据**方法名称与
 | Minecraft 版本列表 | `PageDownloadInstall.LoaderInit` | 让下载页重新绑定版本列表加载器 |
 | 手动安装整合包 | `ModModpack.ModpackInstall()` | 恢复文件选择，并在后台线程中安装 |
 | 整合包安装 | `ModModpack.ModpackInstall(File, …)` | 按识别出的整合包格式调用对应的安装方法 |
+| 在线安装整合包 | `PageDownloadResourceDetail.InitializeStackResourceVersions` | 为整合包各版本重新加上“安装”按钮 |
+| 更换 Minecraft 版本 | `PageDownloadModify.LoadInstanceFinished` | 让“修改版本”页显示 Minecraft 版本卡片 |
 | 停用自动更新 | `ModSecret.UpdateStart` | 更新入口直接返回 |
 | 地区限制 | `RegionAssessment.get_IsRestricted` | 判定方法直接返回 `false`；下载、安装、补全等入口均读取这一属性 |
 

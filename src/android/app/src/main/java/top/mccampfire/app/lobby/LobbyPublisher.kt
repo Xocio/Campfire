@@ -165,7 +165,8 @@ class LobbyPublisher(
                         ticket = null
                         continue
                     }
-                    e.kind == LobbyError.Network || e.kind == LobbyError.TooMany || e.kind == LobbyError.Unexpected -> {
+                    e.kind == LobbyError.Network || e.kind == LobbyError.TooMany || e.kind == LobbyError.DailyQuota ||
+                        e.kind == LobbyError.Unexpected -> {
                         link.log.warn("The lobby could not be reached: " + e.message)
                         mutableState.value = mutableState.value.copy(phase = PublishPhase.Publishing, error = e.kind)
                         RetryDelayMillis

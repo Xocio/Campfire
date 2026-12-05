@@ -48,7 +48,10 @@ namespace Campfire.Launcher
                 return NotLauncher(path, "Inspect.NotOfficial");
 
             string version = module.Assembly.Version.ToString();
-            var patches = PatchCatalog.All.Select(p => new PatchReport(p, p.GetState(module))).ToList();
+            var patches = PatchCatalog.All
+                .Select(p => new PatchReport(p, p.GetState(module)))
+                .Where(p => !(p.IsHiddenWhenNotFound && p.State == PatchState.NotFound))
+                .ToList();
             var required = patches.Where(p => p.IsRequired).ToList();
             bool hasMarker = module.Resources.Any(r => r.Name == LauncherSignature.PatchMarkerResource);
 

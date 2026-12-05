@@ -114,13 +114,18 @@ namespace Campfire.Worlds
 
     internal sealed class MapCatalogException : Exception
     {
-        public MapCatalogException(bool unavailable, string message, Exception inner = null) : base(message, inner)
+        public MapCatalogException(bool unavailable, string message, Exception inner = null, RateLimit rateLimit = RateLimit.None)
+            : base(message, inner)
         {
             Unavailable = unavailable;
+            RateLimit = rateLimit;
         }
 
         /// <summary>The service answered that maps cannot be browsed right now, as opposed to a network failure.</summary>
         public bool Unavailable { get; }
+
+        /// <summary>Whether the request was refused for too many requests, and why.</summary>
+        public RateLimit RateLimit { get; }
     }
 
     /// <summary>
@@ -207,7 +212,21 @@ namespace Campfire.Worlds
             return map;
         }
 
+        /// <summary>Sends a request; after a per-address limit it waits for the limit to lift and tries once more.</summary>
         private static async Task<Dictionary<string, object>> GetAsync(string path, CancellationToken cancellation)
+        {
+            try
+            {
+                return await SendGetAsync(path, cancellation).ConfigureAwait(false);
+            }
+            catch (MapCatalogException ex) when (ex.RateLimit == RateLimit.Address)
+            {
+                await Task.Delay(OnlineService.RateLimitWait, cancellation).ConfigureAwait(false);
+                return await SendGetAsync(path, cancellation).ConfigureAwait(false);
+            }
+        }
+
+        private static async Task<Dictionary<string, object>> SendGetAsync(string path, CancellationToken cancellation)
         {
             if (!IsAvailable)
                 throw new MapCatalogException(true, "This build has no service.");
@@ -219,9 +238,10 @@ namespace Campfire.Worlds
                 {
                     if (response.StatusCode == HttpStatusCode.ServiceUnavailable || response.StatusCode == HttpStatusCode.NotFound)
                         throw new MapCatalogException(true, "The service answered " + (int)response.StatusCode + ".");
-                    if (!response.IsSuccessStatusCode)
-                        throw new MapCatalogException(false, "The service answered " + (int)response.StatusCode + ".");
                     string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    if (!response.IsSuccessStatusCode)
+                        throw new MapCatalogException(false, "The service answered " + (int)response.StatusCode + ".",
+                            rateLimit: OnlineService.GetRateLimit(response.StatusCode, text));
                     return Json.TryParse(text) as Dictionary<string, object>
                            ?? throw new MapCatalogException(false, "The service sent no valid answer.");
                 }

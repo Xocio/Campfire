@@ -243,7 +243,10 @@
     <string name="lobby_tag_redstone">红石</string>
     <string name="lobby_tag_survival">生存</string>
     <string name="lobby_title">联机大厅</string>
-    <string name="lobby_too_many">操作过于频繁，或同一网络中公开的房间过多，请稍后再试。</string>
+    <string name="lobby_too_many">当前 IP 地址的请求过于频繁，或公开的房间过多，已被暂时限制，请稍后再试。同一网络中的设备共用一个 IP 地址。</string>
+    <string name="lobby_rate_limited">当前 IP 地址的请求过于频繁，已被暂时限制，请稍后再试。同一网络中的设备共用一个 IP 地址，会一起计数。</string>
+    <string name="lobby_unavailable">联机大厅暂时无法使用，请稍后再试。</string>
+    <string name="service_daily_quota">Campfire 服务今天的访问量已达上限，将于北京时间 8 点恢复。</string>
     <string name="lobby_voice">语音</string>
     <string name="lobby_wrong_password">密码不正确，请向房主确认后重试。</string>
     <string name="log_section">日志</string>

@@ -1,6 +1,7 @@
 package top.mccampfire.app.lobby
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,7 +45,13 @@ class LobbyRepository(private val telemetry: Telemetry? = null, baseUrl: String?
             if (!force && current.list != null && System.currentTimeMillis() - current.loadedAtMillis < wait) return
             mutableState.update { it.copy(loading = true) }
             try {
-                val list = withContext(Dispatchers.IO) { api.list() }
+                val list = try {
+                    withContext(Dispatchers.IO) { api.list() }
+                } catch (e: LobbyException) {
+                    if (e.kind != LobbyError.TooMany) throw e
+                    delay(RateLimitWaitMillis)
+                    withContext(Dispatchers.IO) { api.list() }
+                }
                 mutableState.value = LobbyState(list = list, loadedAtMillis = System.currentTimeMillis())
             } catch (e: LobbyException) {
                 mutableState.update { it.copy(loading = false, error = e.kind) }
@@ -62,5 +69,10 @@ class LobbyRepository(private val telemetry: Telemetry? = null, baseUrl: String?
     suspend fun report(roomId: String) {
         val api = client ?: return
         withContext(Dispatchers.IO) { api.report(roomId, "content") }
+    }
+
+    private companion object {
+        /** How long a per-IP-address limit lasts before a retry can get through. */
+        const val RateLimitWaitMillis = 11_000L
     }
 }

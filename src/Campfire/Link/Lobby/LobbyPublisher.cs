@@ -162,7 +162,8 @@ namespace Campfire.Link.Lobby
 
         private static bool IsTemporary(LobbyError kind)
         {
-            return kind == LobbyError.Network || kind == LobbyError.TooMany || kind == LobbyError.Unexpected;
+            return kind == LobbyError.Network || kind == LobbyError.TooMany || kind == LobbyError.DailyQuota
+                || kind == LobbyError.Unexpected;
         }
 
         private void Set(LobbyState state, LobbyException error)

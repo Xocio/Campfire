@@ -14,6 +14,8 @@ namespace Campfire.Patching
             new VersionListPatch(),
             new ModpackPickerPatch(),
             new ModpackDispatchPatch(),
+            new ModpackDetailPatch(),
+            new ModifyVersionPatch(),
             new UpdateBlockPatch(),
         };
     }

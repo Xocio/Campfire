@@ -37,9 +37,14 @@ namespace Campfire.Patching.Patches
 
         public override bool IsRequired => false;
 
+        /// <summary>Parameter counts of <c>UpdateStart</c> across launcher versions; the first parameter is always "silent".</summary>
+        private static readonly int[] ParameterCounts = { 2, 1 };
+
         protected override MethodDef FindTarget(ModuleDef module)
         {
-            return ModuleQuery.FindMethod(module, SecretType, MethodName, 2);
+            return ParameterCounts
+                .Select(count => ModuleQuery.FindMethod(module, SecretType, MethodName, count))
+                .FirstOrDefault(m => m != null && m.MethodSig.Params[0].ElementType == ElementType.Boolean);
         }
 
         protected override PatchState GetState(ModuleDef module, MethodDef target)

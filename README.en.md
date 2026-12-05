@@ -187,6 +187,8 @@ Click **Restore** in Campfire, or delete `Plain Craft Launcher 2.exe` and rename
 | Minecraft version list | `PageDownloadInstall.LoaderInit` | Binds the Download page back to the version list loader `ModDownload.DlClientListLoader` |
 | Install modpack from file | `ModModpack.ModpackInstall()` | Restores file selection and installs in a background thread |
 | Modpack installation | `ModModpack.ModpackInstall(File, …)` | Calls the installer that matches the detected modpack format |
+| Install modpacks online | `PageDownloadResourceDetail.InitializeStackResourceVersions` | Adds the Install button back to each modpack version |
+| Change Minecraft version | `PageDownloadModify.LoadInstanceFinished` | Shows the Minecraft version card on the Modify page |
 | Disable auto-update | `ModSecret.UpdateStart` | Returns immediately |
 | Community region lock | `RegionAssessment.get_IsRestricted` | Returns `false`; every guarded entry reads this one property |
 

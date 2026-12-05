@@ -243,7 +243,10 @@
     <string name="lobby_tag_redstone">紅石</string>
     <string name="lobby_tag_survival">生存</string>
     <string name="lobby_title">聯機大廳</string>
-    <string name="lobby_too_many">操作過於頻繁，或同一網路中公開的房間過多，請稍後再試。</string>
+    <string name="lobby_too_many">目前 IP 位址的請求過於頻繁，或公開的房間過多，已被暫時限制，請稍後再試。同一網路中的裝置共用一個 IP 位址。</string>
+    <string name="lobby_rate_limited">目前 IP 位址的請求過於頻繁，已被暫時限制，請稍後再試。同一網路中的裝置共用一個 IP 位址，會一起計算。</string>
+    <string name="lobby_unavailable">連線大廳暫時無法使用，請稍後再試。</string>
+    <string name="service_daily_quota">Campfire 服務今天的存取量已達上限，將於臺北時間上午 8 點恢復。</string>
     <string name="lobby_voice">語音</string>
     <string name="lobby_wrong_password">密碼不正確，請向房主確認後重試。</string>
     <string name="log_section">日誌</string>

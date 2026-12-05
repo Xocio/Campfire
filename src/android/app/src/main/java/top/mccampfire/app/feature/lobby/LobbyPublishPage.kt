@@ -208,6 +208,7 @@ internal fun publishErrorText(publish: PublishState): String? = when (publish.er
     null -> null
     LobbyError.Network, LobbyError.Unexpected -> stringResource(R.string.lobby_publish_retrying)
     LobbyError.TooMany -> stringResource(R.string.lobby_too_many)
+    LobbyError.DailyQuota -> stringResource(R.string.service_daily_quota)
     LobbyError.Blocked -> stringResource(if (publish.errorField == "description") R.string.lobby_publish_err_description else R.string.lobby_publish_err_title)
     LobbyError.Closed -> stringResource(R.string.lobby_publish_err_closed)
     LobbyError.Full -> stringResource(R.string.lobby_publish_err_full)

@@ -115,6 +115,8 @@ namespace Campfire.Pages
                     return Text.Get("Submit.Offline");
                 case SubmitResult.TooMany:
                     return Text.Get("Submit.TooMany");
+                case SubmitResult.DailyQuota:
+                    return Text.Get("Online.DailyQuota");
                 case SubmitResult.InvalidContact:
                     return Text.Get("Submit.InvalidContact");
                 case SubmitResult.InvalidContent:

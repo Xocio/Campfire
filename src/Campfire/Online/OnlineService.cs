@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Media;
@@ -81,6 +83,16 @@ namespace Campfire.Online
         public TimeSpan CheckInterval { get; set; } = TimeSpan.FromHours(6);
     }
 
+    /// <summary>Kinds of "too many requests" answers from the service.</summary>
+    internal enum RateLimit
+    {
+        None,
+        /// <summary>Too many requests from this IP address; it lifts after about ten seconds.</summary>
+        Address,
+        /// <summary>The service has used up its requests for the day; it resets at 00:00 UTC.</summary>
+        DailyQuota,
+    }
+
     /// <summary>
     /// The update, notice and statistics service. Only official builds know its address: it is passed to the
     /// build as the ServiceUrl property.
@@ -146,6 +158,17 @@ namespace Campfire.Online
         {
             source.CancelAfter(TimeSpan.FromSeconds(seconds));
             return source.Token;
+        }
+
+        /// <summary>How long a per-address limit lasts before a retry can get through.</summary>
+        internal static readonly TimeSpan RateLimitWait = TimeSpan.FromSeconds(11);
+
+        /// <summary>Classifies an answer as a per-address limit, the service's daily request quota, or neither.</summary>
+        internal static RateLimit GetRateLimit(HttpStatusCode status, string body)
+        {
+            if ((int)status != 429)
+                return RateLimit.None;
+            return body != null && Regex.IsMatch(body, @"\b1027\b") ? RateLimit.DailyQuota : RateLimit.Address;
         }
 
         private static Manifest Parse(Dictionary<string, object> json)

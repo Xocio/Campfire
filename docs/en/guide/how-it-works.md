@@ -58,6 +58,8 @@ Campfire reads the launcher with a .NET assembly library and locates the methods
 | Minecraft version list | `PageDownloadInstall.LoaderInit` | Binds the Download page back to the version list loader |
 | Install modpack from file | `ModModpack.ModpackInstall()` | Restores the file picker and installs on a background thread |
 | Modpack installation | `ModModpack.ModpackInstall(File, …)` | Calls the installer that matches the detected modpack format |
+| Install modpacks online | `PageDownloadResourceDetail.InitializeStackResourceVersions` | Adds the Install button back to each modpack version |
+| Change Minecraft version | `PageDownloadModify.LoadInstanceFinished` | Shows the Minecraft version card on the Modify page |
 | Disable auto-update | `ModSecret.UpdateStart` | Returns immediately |
 | Region lock | `RegionAssessment.get_IsRestricted` | Returns `false`; every guarded entry for downloads, installation and completion reads this one property |
 

@@ -67,7 +67,8 @@ data class LobbyListing(
 data class LobbyTicket(val id: String, val token: String, val title: String, val heartbeatSeconds: Int)
 
 /** Why a lobby request failed. */
-enum class LobbyError { Network, Closed, Full, NotFound, Removed, Reported, Blocked, Banned, UpdateRequired, TooMany, AlreadyListed, WrongPassword, Unexpected }
+/** Why a lobby request failed. [TooMany] is a per-IP-address limit; [DailyQuota] means the service used up its requests for the day. */
+enum class LobbyError { Network, Closed, Full, NotFound, Removed, Reported, Blocked, Banned, UpdateRequired, TooMany, DailyQuota, AlreadyListed, WrongPassword, Unexpected }
 
 class LobbyException(val kind: LobbyError, message: String, cause: Throwable? = null, val field: String? = null) : IOException(message, cause)
 
@@ -184,7 +185,7 @@ class LobbyClient(private val baseUrl: String, private val userAgent: String, pr
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val json = runCatching { Parser.parseToJsonElement(text) as? JsonObject }.getOrNull()
             if (status in 200..299) return json ?: JsonObject(emptyMap())
-            throw failure(status, json?.text("error").orEmpty(), json?.text("field"))
+            throw failure(status, json?.text("error").orEmpty(), json?.text("field"), text)
         } catch (e: LobbyException) {
             throw e
         } catch (e: IOException) {
@@ -194,7 +195,7 @@ class LobbyClient(private val baseUrl: String, private val userAgent: String, pr
         }
     }
 
-    private fun failure(status: Int, error: String, field: String?): LobbyException {
+    internal fun failure(status: Int, error: String, field: String?, body: String): LobbyException {
         val message = "The service answered $status" + if (error.isNotEmpty()) " ($error)." else "."
         val kind = when (status) {
             401 -> if (error == "wrong password" || error == "password required") LobbyError.WrongPassword else LobbyError.Unexpected
@@ -204,7 +205,7 @@ class LobbyClient(private val baseUrl: String, private val userAgent: String, pr
             410 -> if (error == "removed") LobbyError.Removed else LobbyError.Reported
             422 -> LobbyError.Blocked
             426 -> LobbyError.UpdateRequired
-            429 -> LobbyError.TooMany
+            429 -> if (DailyQuotaCode.containsMatchIn(body)) LobbyError.DailyQuota else LobbyError.TooMany
             503 -> if (error == "lobby full") LobbyError.Full else LobbyError.Closed
             else -> LobbyError.Unexpected
         }
@@ -213,6 +214,9 @@ class LobbyClient(private val baseUrl: String, private val userAgent: String, pr
 
     private companion object {
         const val TimeoutMillis = 15_000
+
+        /** Code of the answer sent when the service has used up its requests for the day. */
+        val DailyQuotaCode = Regex("""\b1027\b""")
         val Parser = Json { ignoreUnknownKeys = true }
 
         fun encode(segment: String): String = java.net.URLEncoder.encode(segment, "UTF-8").replace("+", "%20")

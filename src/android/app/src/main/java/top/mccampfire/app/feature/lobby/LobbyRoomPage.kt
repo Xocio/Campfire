@@ -114,6 +114,7 @@ fun LobbyRoomPage(pad: PaddingValues, roomId: String, onJoin: (RoomCode) -> Unit
             gone = stringResource(R.string.lobby_gone),
             wrongPassword = stringResource(R.string.lobby_wrong_password),
             tooMany = stringResource(R.string.lobby_too_many),
+            dailyQuota = stringResource(R.string.service_daily_quota),
             closed = stringResource(R.string.lobby_closed),
             network = stringResource(R.string.lobby_error),
         )
@@ -148,6 +149,7 @@ fun LobbyRoomPage(pad: PaddingValues, roomId: String, onJoin: (RoomCode) -> Unit
     if (confirmReport && room != null) {
         val reported = stringResource(R.string.lobby_reported)
         val failed = stringResource(R.string.lobby_error)
+        val tooMany = stringResource(R.string.lobby_too_many)
         ConfirmDialog(
             title = stringResource(R.string.lobby_report_title),
             message = stringResource(R.string.lobby_report_message, room.title),
@@ -155,18 +157,35 @@ fun LobbyRoomPage(pad: PaddingValues, roomId: String, onJoin: (RoomCode) -> Unit
             onDismiss = { confirmReport = false },
             onConfirm = {
                 confirmReport = false
-                scope.launch { toast(if (runCatching { repository.report(room.id) }.isSuccess) reported else failed) }
+                scope.launch {
+                    val error = runCatching { repository.report(room.id) }.exceptionOrNull()
+                    toast(
+                        when {
+                            error == null -> reported
+                            (error as? LobbyException)?.kind == LobbyError.TooMany -> tooMany
+                            else -> failed
+                        },
+                    )
+                }
             },
         )
     }
 }
 
 /** Messages of lobby failures in the current language. */
-private class LobbyTexts(val gone: String, val wrongPassword: String, val tooMany: String, val closed: String, val network: String) {
+private class LobbyTexts(
+    val gone: String,
+    val wrongPassword: String,
+    val tooMany: String,
+    val dailyQuota: String,
+    val closed: String,
+    val network: String,
+) {
     fun of(kind: LobbyError): String = when (kind) {
         LobbyError.NotFound -> gone
         LobbyError.WrongPassword -> wrongPassword
         LobbyError.TooMany -> tooMany
+        LobbyError.DailyQuota -> dailyQuota
         LobbyError.Closed -> closed
         else -> network
     }

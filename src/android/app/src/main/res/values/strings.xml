@@ -248,7 +248,10 @@
     <string name="lobby_tag_redstone">Redstone</string>
     <string name="lobby_tag_survival">Survival</string>
     <string name="lobby_title">Lobby</string>
-    <string name="lobby_too_many">Too many requests, or too many rooms listed from this network. Try again later.</string>
+    <string name="lobby_too_many">Too many requests or rooms from your IP address, so it is limited for a moment. Please try again later. Devices on the same network share one IP address.</string>
+    <string name="lobby_rate_limited">Too many requests from your IP address, so it is limited for a moment. Please try again shortly. Devices on the same network share one IP address and count together.</string>
+    <string name="lobby_unavailable">The lobby is unavailable right now. Please try again later.</string>
+    <string name="service_daily_quota">The Campfire service has reached its request limit for today. It resets at 00:00 UTC.</string>
     <string name="lobby_voice">Voice</string>
     <string name="lobby_wrong_password">The password is wrong. Check it with the host and try again.</string>
     <string name="log_section">Log</string>

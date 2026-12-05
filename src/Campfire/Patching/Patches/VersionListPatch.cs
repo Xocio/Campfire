@@ -10,6 +10,8 @@ namespace Campfire.Patching.Patches
     /// <remarks>
     /// <c>PageDownloadInstall.LoaderInit</c> binds the page to a placeholder loader task that only throws.
     /// The patch binds it back to <c>ModDownload.DlClientListLoader</c>, the loader that fetches the version manifest.
+    /// When the placeholder is guarded by a developer key check, the real loader is still bound in the other branch
+    /// and the check is set to <c>true</c>.
     /// </remarks>
     internal sealed class VersionListPatch : Patch
     {
@@ -28,15 +30,23 @@ namespace Campfire.Patching.Patches
         protected override PatchState GetState(ModuleDef module, MethodDef target)
         {
             var instructions = target.Body.Instructions;
-            if (instructions.Any(i => ModuleQuery.IsLdstr(i, LauncherSignature.DisabledLoaderName)))
+            if (DeveloperKeyGate.HasCheck(target))
                 return PatchState.Pending;
             if (instructions.Any(IsVersionListLoad))
                 return PatchState.Applied;
+            if (instructions.Any(i => ModuleQuery.IsLdstr(i, LauncherSignature.DisabledLoaderName)))
+                return PatchState.Pending;
             return PatchState.NotFound;
         }
 
         protected override void Apply(ModuleDef module, MethodDef target)
         {
+            if (DeveloperKeyGate.HasCheck(target))
+            {
+                DeveloperKeyGate.Open(target);
+                return;
+            }
+
             var instructions = target.Body.Instructions;
 
             // ldstr <disabled loader name> ... newobj LoaderTask`2::.ctor  →  ldsfld ModDownload::DlClientListLoader

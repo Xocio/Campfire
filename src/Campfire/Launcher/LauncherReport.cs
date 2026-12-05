@@ -63,6 +63,8 @@ namespace Campfire.Launcher
 
         public bool IsRequired => _patch.IsRequired;
 
+        public bool IsHiddenWhenNotFound => _patch.IsHiddenWhenNotFound;
+
         public PatchState State { get; }
     }
 }

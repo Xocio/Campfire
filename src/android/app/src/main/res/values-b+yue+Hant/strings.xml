@@ -243,7 +243,10 @@
     <string name="lobby_tag_redstone">紅石</string>
     <string name="lobby_tag_survival">生存</string>
     <string name="lobby_title">聯機大廳</string>
-    <string name="lobby_too_many">操作過於頻繁，或同一網絡中公開嘅房間過多，請稍後再試。</string>
+    <string name="lobby_too_many">而家呢個 IP 地址嘅請求太頻繁，或者公開嘅房間太多，暫時被限制咗，請遲啲再試。同一個網絡入面嘅裝置共用一個 IP 地址。</string>
+    <string name="lobby_rate_limited">而家呢個 IP 地址嘅請求太頻繁，暫時被限制咗，請遲啲再試。同一個網絡入面嘅裝置共用一個 IP 地址，會一齊計數。</string>
+    <string name="lobby_unavailable">聯機大廳暫時用唔到，請遲啲再試。</string>
+    <string name="service_daily_quota">Campfire 服務今日嘅訪問量已經到上限，會喺香港時間朝早 8 點恢復。</string>
     <string name="lobby_voice">語音</string>
     <string name="lobby_wrong_password">密碼唔正確，請向房主確認後重試。</string>
     <string name="log_section">日誌</string>

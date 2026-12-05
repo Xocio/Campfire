@@ -121,7 +121,7 @@ fun LobbyScreen(bottomPadding: Dp, onNavigate: (AppRoute) -> Unit) {
                     list == null && state.error != null -> item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             AccentBanner(
-                                text = stringResource(if (state.error == LobbyError.Closed) R.string.lobby_closed else R.string.lobby_error),
+                                text = stringResource(listErrorText(state.error)),
                                 modifier = Modifier.fillMaxWidth(),
                                 danger = true,
                             )
@@ -285,4 +285,13 @@ internal fun tagName(id: String): String? = when (id) {
     "pvp" -> stringResource(R.string.lobby_tag_pvp)
     "casual" -> stringResource(R.string.lobby_tag_casual)
     else -> null
+}
+
+/** Message for a room list that could not be loaded. */
+internal fun listErrorText(error: LobbyError?): Int = when (error) {
+    LobbyError.Closed -> R.string.lobby_closed
+    LobbyError.Network -> R.string.lobby_error
+    LobbyError.TooMany -> R.string.lobby_rate_limited
+    LobbyError.DailyQuota -> R.string.service_daily_quota
+    else -> R.string.lobby_unavailable
 }

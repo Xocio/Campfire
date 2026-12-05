@@ -136,8 +136,10 @@ namespace Campfire.Link.Lobby
         Blocked,
         Banned,
         UpdateRequired,
-        /// <summary>Too many requests or rooms from this network.</summary>
+        /// <summary>Too many requests or rooms from this IP address.</summary>
         TooMany,
+        /// <summary>The service has used up its requests for the day.</summary>
+        DailyQuota,
         /// <summary>Somebody else already listed this invite code.</summary>
         AlreadyListed,
         /// <summary>The room asks for a password and none or a wrong one was given.</summary>
@@ -166,9 +168,19 @@ namespace Campfire.Link.Lobby
     {
         public static bool IsAvailable => OnlineService.IsAvailable;
 
+        /// <summary>Reads the room list; after a per-address limit it waits for the limit to lift and tries once more.</summary>
         public static async Task<LobbyList> ListAsync(CancellationToken cancellation = default)
         {
-            var json = await SendAsync(HttpMethod.Get, "/v1/lobby", null, null, cancellation).ConfigureAwait(false);
+            Dictionary<string, object> json;
+            try
+            {
+                json = await SendAsync(HttpMethod.Get, "/v1/lobby", null, null, cancellation).ConfigureAwait(false);
+            }
+            catch (LobbyException ex) when (ex.Kind == LobbyError.TooMany)
+            {
+                await Task.Delay(OnlineService.RateLimitWait, cancellation).ConfigureAwait(false);
+                json = await SendAsync(HttpMethod.Get, "/v1/lobby", null, null, cancellation).ConfigureAwait(false);
+            }
             return new LobbyList
             {
                 Enabled = !(Value(json, "enabled") is bool enabled) || enabled,
@@ -325,7 +337,7 @@ namespace Campfire.Link.Lobby
                         var json = Json.TryParse(text) as Dictionary<string, object>;
                         if (response.IsSuccessStatusCode)
                             return json ?? new Dictionary<string, object>();
-                        throw Failure(response.StatusCode, Str(json, "error"), Str(json, "field"));
+                        throw Failure(response.StatusCode, Str(json, "error"), Str(json, "field"), text);
                     }
                 }
             }
@@ -339,9 +351,11 @@ namespace Campfire.Link.Lobby
             }
         }
 
-        private static LobbyException Failure(HttpStatusCode status, string error, string field)
+        private static LobbyException Failure(HttpStatusCode status, string error, string field, string body)
         {
             string message = "The service answered " + (int)status + (error.Length > 0 ? " (" + error + ")." : ".");
+            if (OnlineService.GetRateLimit(status, body) == RateLimit.DailyQuota)
+                return new LobbyException(LobbyError.DailyQuota, message);
             switch ((int)status)
             {
                 case 401 when error == "wrong password" || error == "password required":

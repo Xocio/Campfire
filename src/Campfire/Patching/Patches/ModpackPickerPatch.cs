@@ -16,6 +16,7 @@ namespace Campfire.Patching.Patches
     /// if (string.IsNullOrEmpty(closure.File)) return;
     /// ModBase.RunInNewThread(closure.Lambda, "Modpack Install", ThreadPriority.Normal);
     /// </code>
+    /// When the hint is guarded by a developer key check, the picker is still present and the check is set to <c>true</c>.
     /// </remarks>
     internal sealed class ModpackPickerPatch : Patch
     {
@@ -39,15 +40,23 @@ namespace Campfire.Patching.Patches
 
         protected override PatchState GetState(ModuleDef module, MethodDef target)
         {
-            if (ModuleQuery.ContainsBlockMessage(target))
+            if (DeveloperKeyGate.HasCheck(target))
                 return PatchState.Pending;
             if (target.Body.Instructions.Any(i => ModuleQuery.IsCallTo(i, DialogsType, SelectFileMethod)))
                 return PatchState.Applied;
+            if (ModuleQuery.ContainsBlockMessage(target))
+                return PatchState.Pending;
             return PatchState.NotFound;
         }
 
         protected override void Apply(ModuleDef module, MethodDef target)
         {
+            if (DeveloperKeyGate.HasCheck(target))
+            {
+                DeveloperKeyGate.Open(target);
+                return;
+            }
+
             var modpackType = ModuleQuery.RequireType(module, ModpackType);
             var installFromFile = ModuleQuery.FindMethod(modpackType, MethodName, 3)
                 ?? throw new PatchException("modpack installer method not found");

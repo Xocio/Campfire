@@ -16,8 +16,10 @@ namespace Campfire.Online
         Sent,
         /// <summary>The service is not built in or cannot be reached.</summary>
         Offline,
-        /// <summary>Too many submissions from this network for now.</summary>
+        /// <summary>Too many submissions from this IP address for now.</summary>
         TooMany,
+        /// <summary>The service has used up its requests for the day.</summary>
+        DailyQuota,
         InvalidContact,
         InvalidContent,
         InvalidUrl,
@@ -89,8 +91,13 @@ namespace Campfire.Online
                     string code = null;
                     if (Json.TryParse(text) is Dictionary<string, object> json && json.TryGetValue("error", out var value))
                         code = value as string;
-                    if ((int)response.StatusCode == 429)
-                        return SubmitResult.TooMany;
+                    switch (OnlineService.GetRateLimit(response.StatusCode, text))
+                    {
+                        case RateLimit.Address:
+                            return SubmitResult.TooMany;
+                        case RateLimit.DailyQuota:
+                            return SubmitResult.DailyQuota;
+                    }
                     if (response.StatusCode == HttpStatusCode.Conflict || code == "duplicate")
                         return SubmitResult.Duplicate;
                     switch (code)

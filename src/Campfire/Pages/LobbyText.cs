@@ -230,6 +230,22 @@ namespace Campfire.Pages
             return new Viewbox { Width = size, Height = size, Margin = new Thickness(0, 0, 5, 0), Child = glyph, VerticalAlignment = VerticalAlignment.Center };
         }
 
+        /// <summary>The message shown when the room list could not be loaded.</summary>
+        public static string ListProblem(LobbyError kind)
+        {
+            switch (kind)
+            {
+                case LobbyError.Network:
+                    return Text.Get("Lobby.NetworkError");
+                case LobbyError.TooMany:
+                    return Text.Get("Online.RateLimited");
+                case LobbyError.DailyQuota:
+                    return Text.Get("Online.DailyQuota");
+                default:
+                    return Text.Get("Lobby.Error");
+            }
+        }
+
         /// <summary>The message shown when a room could not be listed or is no longer listed.</summary>
         public static string Problem(LobbyException error)
         {
@@ -250,6 +266,8 @@ namespace Campfire.Pages
                     return Text.Get("Lobby.Problem." + error.Kind);
                 case LobbyError.Network:
                     return Text.Get("Lobby.NetworkError");
+                case LobbyError.DailyQuota:
+                    return Text.Get("Online.DailyQuota");
                 default:
                     return Text.Get("Lobby.Problem.Other");
             }

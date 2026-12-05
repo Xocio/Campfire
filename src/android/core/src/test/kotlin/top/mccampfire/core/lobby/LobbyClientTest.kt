@@ -75,6 +75,14 @@ class LobbyClientTest {
     }
 
     @Test
+    fun tooManyRequestsAreTold() {
+        assertEquals(LobbyError.TooMany, client.failure(429, "", null, "error code: 1015").kind)
+        assertEquals(LobbyError.TooMany, client.failure(429, "too many requests", null, """{"error":"too many requests"}""").kind)
+        assertEquals(LobbyError.DailyQuota, client.failure(429, "", null, "error code: 1027").kind)
+        assertEquals(LobbyError.Unexpected, client.failure(500, "", null, "error code: 1027").kind)
+    }
+
+    @Test
     fun missingFieldsUseDefaults() {
         val list = client.parseList(Json.parseToJsonElement("{}").jsonObject)
         assertTrue(list.enabled)

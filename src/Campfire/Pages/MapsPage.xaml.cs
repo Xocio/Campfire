@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Campfire.Localization;
+using Campfire.Online;
 using Campfire.Worlds;
 
 namespace Campfire.Pages
@@ -59,6 +60,7 @@ namespace Campfire.Pages
         private int _page;
         private int _total;
         private ListState _state;
+        private RateLimit _rateLimit;
         private string _query = "";
 
         public MapsPage()
@@ -200,7 +202,10 @@ namespace Campfire.Pages
             catch (MapCatalogException ex)
             {
                 if (generation == _generation)
+                {
+                    _rateLimit = ex.RateLimit;
                     SetState(ex.Unavailable ? ListState.Unavailable : ListState.Error);
+                }
             }
             finally
             {
@@ -268,7 +273,9 @@ namespace Campfire.Pages
                     key = "Maps.Empty";
                     break;
                 case ListState.Error:
-                    key = "Maps.Error";
+                    key = _rateLimit == RateLimit.Address ? "Online.RateLimited"
+                        : _rateLimit == RateLimit.DailyQuota ? "Online.DailyQuota"
+                        : "Maps.Error";
                     break;
                 case ListState.Unavailable:
                     key = "Maps.Unavailable";

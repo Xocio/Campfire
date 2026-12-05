@@ -27,6 +27,11 @@ namespace Campfire.Patching
         /// </summary>
         public virtual bool IsRequired => true;
 
+        /// <summary>
+        /// Whether the patch is left out of reports for launchers that lack its patch point.
+        /// </summary>
+        public virtual bool IsHiddenWhenNotFound => false;
+
         /// <summary>Locates the method this patch modifies, or returns <c>null</c>.</summary>
         protected abstract MethodDef FindTarget(ModuleDef module);
 

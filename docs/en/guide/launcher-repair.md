@@ -9,6 +9,8 @@ Some launchers have switched off game downloads, loader installation and modpack
 | **Minecraft version list** | Restores the version list on the Download page and installation of the game and mod loaders |
 | **Install modpack from file** | Restores the file picker of the Install Modpack button |
 | **Modpack installation** | Restores installation of CurseForge, Modrinth, MCBBS, HMCL, MMC and other modpack formats |
+| **Install modpacks online** | Restores the Install button on each version in a modpack's details, not just Save |
+| **Change Minecraft version** | Restores the option to change the Minecraft version on the Modify page |
 | **Region lock** | Lifts the region-based block on downloads, installation and file completion |
 | **Disable auto-update** | Keeps a launcher update from switching these features off again |
 

@@ -187,6 +187,8 @@ Campfire 僅修改啟動器中與下載相關嘅方法：正式版 4 處，社�
 | Minecraft 版本列表 | `PageDownloadInstall.LoaderInit` | 下載頁重新綁定版本列表加載器 `ModDownload.DlClientListLoader` |
 | 手動安裝整合包 | `ModModpack.ModpackInstall()` | 恢復文件選擇，並喺後台線程安裝 |
 | 整合包安裝 | `ModModpack.ModpackInstall(File, …)` | 按識別出嘅整合包格式調用對應嘅安裝方法 |
+| 線上安裝整合包 | `PageDownloadResourceDetail.InitializeStackResourceVersions` | 為整合包各版本重新加返「安裝」掣 |
+| 更換 Minecraft 版本 | `PageDownloadModify.LoadInstanceFinished` | 令「修改版本」頁顯示 Minecraft 版本卡片 |
 | 停用自動更新 | `ModSecret.UpdateStart` | 更新入口直接返回 |
 | 社區版地區限制 | `RegionAssessment.get_IsRestricted` | 判定方法直接返回 `false`；下載、安裝、補全、修復等入口均讀取呢一屬性 |
 

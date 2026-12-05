@@ -12,6 +12,7 @@ namespace Campfire.Patching.Patches
     /// <c>ModModpack.ModpackInstall(file, instanceName, logo)</c> opens the archive and detects its format, then
     /// throws. The patch replaces the throw with
     /// a dispatch on the detected format.
+    /// When the throw is guarded by a developer key check, the dispatch is still present and the check is set to <c>true</c>.
     /// </remarks>
     internal sealed class ModpackDispatchPatch : Patch
     {
@@ -43,15 +44,23 @@ namespace Campfire.Patching.Patches
 
         protected override PatchState GetState(ModuleDef module, MethodDef target)
         {
-            if (ModuleQuery.ContainsBlockMessage(target))
+            if (DeveloperKeyGate.HasCheck(target))
                 return PatchState.Pending;
             if (target.Body.Instructions.Any(i => ModuleQuery.IsCallTo(i, ModpackType, FallbackInstaller.MethodName)))
                 return PatchState.Applied;
+            if (ModuleQuery.ContainsBlockMessage(target))
+                return PatchState.Pending;
             return PatchState.NotFound;
         }
 
         protected override void Apply(ModuleDef module, MethodDef target)
         {
+            if (DeveloperKeyGate.HasCheck(target))
+            {
+                DeveloperKeyGate.Open(target);
+                return;
+            }
+
             var body = target.Body;
             var instructions = body.Instructions;
             var modpackType = ModuleQuery.RequireType(module, ModpackType);
